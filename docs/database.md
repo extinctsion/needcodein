@@ -89,7 +89,7 @@ Featuring an article and awarding its badge must happen **in one transaction**. 
 | --- | --- |
 | `Report` | `targetType` plus exactly one of `articleId` / `commentId`. `reason` (`SPAM`, `ABUSE`, `PLAGIARISM`, `OTHER`), `note`, `status`, `resolvedById`, `resolvedAt`. "One open report per user per target" is enforced in the app. |
 | `AuditLog` | Written by the admin app: `actorId`, `action`, `targetType`, `targetId`, `before`/`after` JSON. |
-| `MediaAsset` | An image in R2: `ownerId`, `r2Key` (unique), `mime`, `bytes`, `width`, `height`. |
+| `MediaAsset` | An image in R2: `ownerId`, `r2Key` (unique), `mime`, `bytes`, `width`, `height`, `confirmedAt` (null while the upload is pending; only confirmed assets may be used). See [`media.md`](media.md). |
 | `Redirect` | `fromPath` (unique) → `toPath`, for changed topic slugs and old analyzer URLs. |
 | `RateLimit` | Fixed-window counters: `key` (`<policy>:user:<id>` or `<policy>:ip:<hmac>`), `count`, `windowStart`. Written only through `consumeRateLimit()`; old rows are pruned by the app. See [`security.md`](security.md#rate-limiting). |
 

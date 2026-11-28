@@ -53,6 +53,12 @@ describe("contentSecurityPolicy", () => {
     expect(csp["connect-src"]).toBe("'self'");
     expect(r2UploadOrigin({ R2_ACCOUNT_ID: "evil.com/x" })).toBeUndefined();
   });
+
+  it("uses R2_ENDPOINT for uploads when set", () => {
+    expect(r2UploadOrigin({ R2_ACCOUNT_ID: "abc", R2_ENDPOINT: "http://localhost:9000/" })).toBe(
+      "http://localhost:9000",
+    );
+  });
 });
 
 describe("securityHeaders", () => {

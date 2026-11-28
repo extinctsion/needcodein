@@ -490,20 +490,24 @@ model AuditLog {
   @@index([actorId, createdAt])
 }
 
-/// An image uploaded to Cloudflare R2.
+/// An image uploaded to Cloudflare R2. Created when an upload URL is issued; usable only once
+/// `confirmedAt` is set, after the server has checked the stored object (see docs/media.md).
 model MediaAsset {
-  id        String   @id @default(cuid())
-  ownerId   String
-  r2Key     String   @unique
-  mime      String
-  bytes     Int
-  width     Int?
-  height    Int?
-  createdAt DateTime @default(now())
+  id          String    @id @default(cuid())
+  ownerId     String
+  r2Key       String    @unique
+  mime        String
+  bytes       Int
+  width       Int?
+  height      Int?
+  createdAt   DateTime  @default(now())
+  /// Null while the upload is pending. Pending rows older than a day are deleted with their object.
+  confirmedAt DateTime?
 
   owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
 
   @@index([ownerId, createdAt])
+  @@index([confirmedAt, createdAt])
 }
 
 /// Permanent redirects for changed topic slugs and old analyzer URLs.
