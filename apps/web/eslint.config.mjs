@@ -8,7 +8,8 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // Turns off formatting rules that conflict with Prettier. Keep last.
   prettier,
-  globalIgnores([".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts"]),
+  // .netlify: output of `netlify build` (see docs/deployment.md).
+  globalIgnores([".next/**", ".netlify/**", "out/**", "build/**", "coverage/**", "next-env.d.ts"]),
 ]);
 
 export default eslintConfig;

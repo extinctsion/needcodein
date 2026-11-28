@@ -1,0 +1,124 @@
+name: Preview database
+
+# Gives each pull request its own Neon database branch, `preview/pr-<number>`, and points
+# that pull request's Netlify deploy preview at it. See docs/deployment.md.
+#
+# - The branch is copied from a parent that holds seed data only (never production data).
+# - Pull requests from forks are skipped: they get no secrets, and their previews use the
+#   shared deploy-preview database set in Netlify.
+# - Never touches the production branch.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-db-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+env:
+  NEON_BRANCH: preview/pr-${{ github.event.pull_request.number }}
+  # Netlify applies a branch-specific value to deploy previews of that branch.
+  NETLIFY_CONTEXT: branch:${{ github.event.pull_request.head.ref }}
+  NETLIFY_CLI: netlify-cli@27.17.0
+
+jobs:
+  create:
+    name: Create, migrate and seed
+    if: >-
+      github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      vars.NEON_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Returns the existing branch on later pushes.
+      - name: Create Neon branch
+        id: neon
+        uses: neondatabase/create-branch-action@v6
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          branch_name: ${{ env.NEON_BRANCH }}
+          parent_branch: ${{ vars.NEON_PREVIEW_PARENT_BRANCH || 'preview-base' }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+
+      - name: Hide connection strings in logs
+        env:
+          DB_URL: ${{ steps.neon.outputs.db_url }}
+          DB_URL_POOLED: ${{ steps.neon.outputs.db_url_pooled }}
+        run: |
+          echo "::add-mask::$DB_URL"
+          echo "::add-mask::$DB_URL_POOLED"
+
+      - name: Apply migrations
+        env:
+          DIRECT_URL: ${{ steps.neon.outputs.db_url }}
+          DATABASE_URL: ${{ steps.neon.outputs.db_url_pooled }}
+        run: pnpm db:deploy
+
+      # Idempotent, so it is safe on every push.
+      - name: Seed
+        env:
+          DIRECT_URL: ${{ steps.neon.outputs.db_url }}
+          DATABASE_URL: ${{ steps.neon.outputs.db_url_pooled }}
+        run: pnpm db:seed
+
+      # Run outside the checkout so the CLI doesn't ask which monorepo app to use.
+      - name: Point the deploy preview at the branch
+        working-directory: ${{ runner.temp }}
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID }}
+          DIRECT_URL: ${{ steps.neon.outputs.db_url }}
+          DATABASE_URL: ${{ steps.neon.outputs.db_url_pooled }}
+        run: |
+          npx --yes "$NETLIFY_CLI" env:set DATABASE_URL "$DATABASE_URL" --context "$NETLIFY_CONTEXT" --site "$NETLIFY_SITE_ID" --force
+          npx --yes "$NETLIFY_CLI" env:set DIRECT_URL "$DIRECT_URL" --context "$NETLIFY_CONTEXT" --site "$NETLIFY_SITE_ID" --force
+
+      - name: Summary
+        run: |
+          {
+            echo "### Preview database"
+            echo "Neon branch \`$NEON_BRANCH\` is migrated and seeded."
+            echo "Deploy previews built from now on use it. If the first preview finished before this job, retry that deploy in Netlify."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  delete:
+    name: Delete
+    if: >-
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      vars.NEON_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Delete Neon branch
+        uses: neondatabase/delete-branch-action@v3
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          branch: ${{ env.NEON_BRANCH }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+
+      - name: Remove the branch values from Netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID }}
+        run: |
+          npx --yes "$NETLIFY_CLI" env:unset DATABASE_URL --context "$NETLIFY_CONTEXT" --site "$NETLIFY_SITE_ID" --force || true
+          npx --yes "$NETLIFY_CLI" env:unset DIRECT_URL --context "$NETLIFY_CONTEXT" --site "$NETLIFY_SITE_ID" --force || true
