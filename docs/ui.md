@@ -44,7 +44,7 @@ From `@/components/ui`:
 | `Avatar` | Image or initials; decorative, so label the link around it. |
 | `BadgePill` | Small `accent` or `neutral` label, e.g. "Featured for this topic". |
 
-Layout pieces: `SiteHeader` (takes the signed-in `user` and unread count; shows "Sign in" when signed out), `SiteFooter`, `ThemeToggle`, `LogoMark`, `Wordmark`, and line icons in `components/icons.tsx`. Public URLs live in `lib/routes.ts`.
+Layout pieces: `SiteHeader` (takes the signed-in `user` and unread count; shows "Sign in" when signed out, nothing while `loading`). The root layout renders `SiteHeaderForSession` inside `<Suspense>`, so the session is read at request time and pages stay prerendered, `SiteFooter`, `ThemeToggle`, `LogoMark`, `Wordmark`, and line icons in `components/icons.tsx`. Public URLs live in `lib/routes.ts`.
 
 Every interactive element is at least 44px tall, has a visible focus ring, and is a real `<button>` or `<a>`.
 

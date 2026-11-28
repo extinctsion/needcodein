@@ -61,7 +61,7 @@ All seed users are fictional and use `@example.com` emails.
 | `riya` | `USER` | Featured Author ×2 (Design Twitter, Design Uber) |
 | `arjun`, `kabir`, `dev` | `USER` | Alternatives, standalone posts, a submitted article, a draft |
 
-Until Google sign-in and the dev login land (#10, #11), you can only browse these in Prisma Studio.
+Google sign-in works locally once you set up a dev OAuth client ([`auth.md`](auth.md#setting-up-google)). Until the dev login lands (#11), you can only browse the seed users in Prisma Studio.
 
 ## Setting a user's role
 

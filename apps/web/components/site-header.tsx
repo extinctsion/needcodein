@@ -12,9 +12,11 @@ export type HeaderUser = {
 };
 
 type SiteHeaderProps = {
-  /** The signed-in user, or null when signed out. Sign-in lands in #10 and #11. */
+  /** The signed-in user, or null when signed out. */
   user?: HeaderUser | null;
   unreadNotifications?: number;
+  /** While the session streams in: keep the account slot empty instead of flashing "Sign in". */
+  loading?: boolean;
 };
 
 /**
@@ -22,7 +24,11 @@ type SiteHeaderProps = {
  * Below 640px the wordmark and search box are replaced by the mark and a search button,
  * so everything fits at 390px.
  */
-export function SiteHeader({ user = null, unreadNotifications = 0 }: SiteHeaderProps) {
+export function SiteHeader({
+  user = null,
+  unreadNotifications = 0,
+  loading = false,
+}: SiteHeaderProps) {
   return (
     <header className="border-b border-border bg-surface text-text">
       <div className="mx-auto flex max-w-page items-center gap-4 px-4 py-3 sm:px-6">
@@ -65,7 +71,9 @@ export function SiteHeader({ user = null, unreadNotifications = 0 }: SiteHeaderP
 
           <ButtonLink href={routes.write}>Write</ButtonLink>
 
-          {user ? (
+          {loading ? (
+            <span aria-hidden="true" className="size-11 flex-none" />
+          ) : user ? (
             <>
               <NextLink
                 href={routes.notifications}
