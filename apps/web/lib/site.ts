@@ -10,21 +10,34 @@ export const OG_IMAGE = {
   alt: "needcode: system design and DSA, written by the community",
 } as const;
 
+export const PRODUCTION_URL = "https://needcodein.netlify.app";
 const DEFAULT_SITE_URL = "http://localhost:3000";
 
+function parseHttpUrl(raw: string | undefined): URL | undefined {
+  const value = raw?.trim();
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" || url.protocol === "http:") return url;
+  } catch {
+    // not a URL
+  }
+  return undefined;
+}
+
 /**
- * Absolute base URL for metadata (Open Graph images, canonical links).
- * Reads `APP_URL`; falls back to localhost when it is unset or not a valid http(s) URL.
+ * Absolute base URL for metadata (Open Graph images, canonical links). First valid http(s) URL of:
+ * 1. `APP_URL`, set by us.
+ * 2. On Netlify deploy previews and branch deploys, `DEPLOY_PRIME_URL`, so previews link to themselves.
+ * 3. On Netlify, `URL`: the site's main address (https://needcodein.netlify.app today).
+ * 4. `http://localhost:3000`.
  */
 export function siteUrl(env: Record<string, string | undefined> = process.env): URL {
-  const raw = env.APP_URL?.trim();
-  if (raw) {
-    try {
-      const url = new URL(raw);
-      if (url.protocol === "https:" || url.protocol === "http:") return url;
-    } catch {
-      // fall through to the default
-    }
-  }
-  return new URL(DEFAULT_SITE_URL);
+  const isNetlifyPreview = env.CONTEXT !== undefined && env.CONTEXT !== "production";
+  return (
+    parseHttpUrl(env.APP_URL) ??
+    (isNetlifyPreview ? parseHttpUrl(env.DEPLOY_PRIME_URL) : undefined) ??
+    parseHttpUrl(env.URL) ??
+    new URL(DEFAULT_SITE_URL)
+  );
 }

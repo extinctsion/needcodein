@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { OG_IMAGE, siteUrl } from "./site";
+import { OG_IMAGE, PRODUCTION_URL, siteUrl } from "./site";
 
 const publicDir = join(__dirname, "..", "public");
 
@@ -13,8 +13,30 @@ function pngSize(path: string) {
 }
 
 describe("siteUrl", () => {
-  it("uses APP_URL", () => {
-    expect(siteUrl({ APP_URL: "https://needcode.in" }).href).toBe("https://needcode.in/");
+  it("uses APP_URL first", () => {
+    expect(siteUrl({ APP_URL: PRODUCTION_URL, URL: "https://other.example" }).href).toBe(
+      "https://needcodein.netlify.app/",
+    );
+  });
+
+  it("uses Netlify's main URL in production", () => {
+    expect(
+      siteUrl({
+        CONTEXT: "production",
+        URL: PRODUCTION_URL,
+        DEPLOY_PRIME_URL: "https://main--needcodein.netlify.app",
+      }).href,
+    ).toBe("https://needcodein.netlify.app/");
+  });
+
+  it("uses the deploy URL on Netlify previews", () => {
+    expect(
+      siteUrl({
+        CONTEXT: "deploy-preview",
+        URL: PRODUCTION_URL,
+        DEPLOY_PRIME_URL: "https://deploy-preview-55--needcodein.netlify.app",
+      }).href,
+    ).toBe("https://deploy-preview-55--needcodein.netlify.app/");
   });
 
   it("falls back to localhost when APP_URL is missing or invalid", () => {
