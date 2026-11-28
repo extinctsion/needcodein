@@ -1,6 +1,6 @@
 # needcodein: guide for Claude and contributors
 
-needcode.in is an open-source community for system design and DSA articles. Read `docs/PRD.md` before starting any feature.
+needcode.in is an open-source community for system design and DSA articles. Read `docs/PRD.md` before starting any feature. For UI work, follow the screens and design tokens in `docs/design/` (PNG for the look, HTML for exact values).
 
 ## This repo is public
 - Never commit secrets, tokens, real user data or anything about admin-only internals.
