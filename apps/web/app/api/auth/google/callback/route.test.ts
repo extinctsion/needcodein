@@ -12,6 +12,7 @@ type UserRow = {
   id: string;
   googleSub: string | null;
   email: string | null;
+  username?: string | null;
   name: string | null;
   avatarUrl: string | null;
   bannedAt: Date | null;
@@ -146,12 +147,12 @@ function callback(query: string, { cookie = true, next = "/write" } = {}) {
 }
 
 describe("GET /api/auth/google/callback", () => {
-  it("signs a new user in, stores a hashed session and redirects to `next`", async () => {
+  it("signs a new user in, stores a hashed session and sends them to onboarding", async () => {
     const fetchMock = fakeGoogle(await idToken());
     const response = await callback(`state=${STATE}&code=abc`);
 
     expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe("http://localhost:3000/write");
+    expect(response.headers.get("location")).toBe("http://localhost:3000/onboarding?next=%2Fwrite");
 
     const sessionCookie = response.cookies.get(sessionCookieName());
     expect(sessionCookie?.value).toMatch(/^[A-Za-z0-9_-]{43}$/);
@@ -169,6 +170,39 @@ describe("GET /api/auth/google/callback", () => {
     );
     expect(body.get("code_verifier")).toBe("verifier");
     expect(body.get("redirect_uri")).toBe("http://localhost:3000/api/auth/google/callback");
+  });
+
+  it("sends a returning user with a username straight to `next`", async () => {
+    db.users.push({
+      id: "u1",
+      googleSub: "google-sub-1",
+      email: "ada@example.com",
+      username: "ada",
+      name: "Ada",
+      avatarUrl: null,
+      bannedAt: null,
+      deletedAt: null,
+    });
+    fakeGoogle(await idToken());
+    const response = await callback(`state=${STATE}&code=abc`);
+    expect(response.headers.get("location")).toBe("http://localhost:3000/write");
+    expect(db.sessions.size).toBe(1);
+  });
+
+  it("keeps a returning user without a username on onboarding, home as the default", async () => {
+    db.users.push({
+      id: "u1",
+      googleSub: "google-sub-1",
+      email: "ada@example.com",
+      username: null,
+      name: "Ada",
+      avatarUrl: null,
+      bannedAt: null,
+      deletedAt: null,
+    });
+    fakeGoogle(await idToken());
+    const response = await callback(`state=${STATE}&code=abc`, { next: "/" });
+    expect(response.headers.get("location")).toBe("http://localhost:3000/onboarding");
   });
 
   it("rejects a state that doesn't match the cookie", async () => {

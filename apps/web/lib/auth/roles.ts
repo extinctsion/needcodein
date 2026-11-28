@@ -14,16 +14,25 @@ export function hasRole(
   return !!user && ROLE_RANK[user.role] >= ROLE_RANK[minimum];
 }
 
-export type AuthErrorCode = "unauthenticated" | "forbidden";
+/**
+ * - `unauthenticated` (401): signed out.
+ * - `forbidden` (403): role too low.
+ * - `username_required` (403): signed in, but onboarding (choosing a username) isn't done.
+ */
+export type AuthErrorCode = "unauthenticated" | "forbidden" | "username_required";
 
-/** Thrown by `requireUser()` and `requireRole()`. `status` is 401 or 403. */
+const AUTH_ERROR_MESSAGES: Record<AuthErrorCode, string> = {
+  unauthenticated: "Sign in to continue.",
+  forbidden: "You don't have permission to do that.",
+  username_required: "Choose a username to continue.",
+};
+
+/** Thrown by `requireUser()`, `requireRole()` and `requireOnboardedUser()`. `status` is 401 or 403. */
 export class AuthError extends Error {
   readonly status: 401 | 403;
 
   constructor(readonly code: AuthErrorCode) {
-    super(
-      code === "unauthenticated" ? "Sign in to continue." : "You don't have permission to do that.",
-    );
+    super(AUTH_ERROR_MESSAGES[code]);
     this.name = "AuthError";
     this.status = code === "unauthenticated" ? 401 : 403;
   }
@@ -40,6 +49,16 @@ export function assertRole(user: SessionUser | null, minimum: Role): SessionUser
   const signedIn = assertUser(user);
   if (!hasRole(signedIn, minimum)) throw new AuthError("forbidden");
   return signedIn;
+}
+
+/** A signed-in user who has finished onboarding, so `username` is set. */
+export type OnboardedUser = SessionUser & { username: string };
+
+/** Returns the user, or throws 401 when signed out and 403 when they have no username yet. */
+export function assertOnboarded(user: SessionUser | null): OnboardedUser {
+  const signedIn = assertUser(user);
+  if (!signedIn.username) throw new AuthError("username_required");
+  return signedIn as OnboardedUser;
 }
 
 /** JSON body for a 401/403 response. */

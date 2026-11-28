@@ -4,7 +4,14 @@ import type { GoogleIdentity } from "./id-token";
 export type UserDb = Pick<PrismaClient, "user">;
 
 export type SignInResult =
-  { ok: true; userId: string; isNew: boolean } | { ok: false; reason: "banned" | "email_conflict" };
+  | {
+      ok: true;
+      userId: string;
+      isNew: boolean;
+      /** False until onboarding: the callback sends these users to choose a username first. */
+      hasUsername: boolean;
+    }
+  | { ok: false; reason: "banned" | "email_conflict" };
 
 /**
  * Finds or creates the user for a verified Google identity, matched by Google's stable `sub`.
@@ -19,7 +26,15 @@ export async function upsertGoogleUser(
 ): Promise<SignInResult> {
   const existing = await db.user.findUnique({
     where: { googleSub: identity.sub },
-    select: { id: true, email: true, name: true, avatarUrl: true, bannedAt: true, deletedAt: true },
+    select: {
+      id: true,
+      email: true,
+      username: true,
+      name: true,
+      avatarUrl: true,
+      bannedAt: true,
+      deletedAt: true,
+    },
   });
 
   if (existing) {
@@ -38,7 +53,7 @@ export async function upsertGoogleUser(
     if (Object.keys(data).length > 0) {
       await db.user.update({ where: { id: existing.id }, data });
     }
-    return { ok: true, userId: existing.id, isNew: false };
+    return { ok: true, userId: existing.id, isNew: false, hasUsername: !!existing.username };
   }
 
   const byEmail = await db.user.findUnique({
@@ -46,6 +61,7 @@ export async function upsertGoogleUser(
     select: {
       id: true,
       googleSub: true,
+      username: true,
       name: true,
       avatarUrl: true,
       bannedAt: true,
@@ -63,7 +79,7 @@ export async function upsertGoogleUser(
         ...(!byEmail.avatarUrl && identity.picture ? { avatarUrl: identity.picture } : {}),
       },
     });
-    return { ok: true, userId: byEmail.id, isNew: false };
+    return { ok: true, userId: byEmail.id, isNew: false, hasUsername: !!byEmail.username };
   }
 
   const created = await db.user.create({
@@ -75,5 +91,5 @@ export async function upsertGoogleUser(
     },
     select: { id: true },
   });
-  return { ok: true, userId: created.id, isNew: true };
+  return { ok: true, userId: created.id, isNew: true, hasUsername: false };
 }

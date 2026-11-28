@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { AuthError, assertRole, assertUser, hasRole, protectAction, withAuthErrors } from "./roles";
+import {
+  AuthError,
+  assertOnboarded,
+  assertRole,
+  assertUser,
+  hasRole,
+  protectAction,
+  withAuthErrors,
+} from "./roles";
 import type { SessionUser } from "./session";
 
 const as = (role: SessionUser["role"]): SessionUser => ({
@@ -52,6 +60,26 @@ describe("assertUser and assertRole", () => {
   it("returns the user when allowed", () => {
     expect(assertRole(as("ADMIN"), "REVIEWER").role).toBe("ADMIN");
     expect(assertUser(as("USER")).id).toBe("id-USER");
+  });
+});
+
+describe("assertOnboarded", () => {
+  it("throws 401 when signed out and 403 username_required without a username", () => {
+    expect(() => assertOnboarded(null)).toThrow(expect.objectContaining({ status: 401 }));
+    try {
+      assertOnboarded({ ...as("ADMIN"), username: null });
+      expect.unreachable();
+    } catch (error) {
+      expect(error).toMatchObject({
+        code: "username_required",
+        status: 403,
+        message: "Choose a username to continue.",
+      });
+    }
+  });
+
+  it("returns the user once they have a username", () => {
+    expect(assertOnboarded(as("USER")).username).toBe("user");
   });
 });
 

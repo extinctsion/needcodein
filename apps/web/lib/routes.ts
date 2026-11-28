@@ -5,11 +5,17 @@ export const routes = {
   write: "/write",
   notifications: "/notifications",
   signIn: "/sign-in",
+  onboarding: "/onboarding",
   tag: (slug: string) => `/t/${encodeURIComponent(slug)}`,
   profile: (username: string) => `/@${encodeURIComponent(username)}`,
   terms: "/terms",
   privacy: "/privacy",
   codeOfConduct: "/code-of-conduct",
 } as const;
+
+/** The onboarding page, coming back to `next` (a path on this site) once a username is chosen. */
+export function onboardingPath(next = "/"): string {
+  return next === "/" ? routes.onboarding : `${routes.onboarding}?next=${encodeURIComponent(next)}`;
+}
 
 export const GITHUB_URL = "https://github.com/extinctsion/needcodein";
