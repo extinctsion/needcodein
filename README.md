@@ -23,6 +23,11 @@ pnpm dev          # http://localhost:3000
 | `pnpm typecheck` | TypeScript in strict mode |
 | `pnpm test` | Vitest unit tests |
 | `pnpm format` | Format code with Prettier |
+| `pnpm format:check` | Check formatting without writing |
+| `pnpm db:validate` / `pnpm db:generate` | Validate the Prisma schema / generate the client |
+
+### Continuous integration
+Every pull request (forks included) and every push to `main` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml): format check, Prisma validate and generate, typecheck, lint, tests and build. It runs with a read-only token and no secrets. Run the same commands locally before opening a pull request.
 
 ## Repo layout
 ```
