@@ -12,7 +12,7 @@ GitHub Packages only accepts npm packages scoped to the account that owns the re
 
 | Path | Contents |
 | --- | --- |
-| `dist/index.js` | ESM bundle: `getDb()`, `createPrismaClient()`, `featureArticle()`, `readingMinutes()`, `PrismaClient`, `Prisma`, every enum. Server only. |
+| `dist/index.js` | ESM bundle: `getDb()`, `createPrismaClient()`, `featureArticle()`, `readingMinutes()`, `consumeRateLimit()`, `pruneRateLimits()`, `PrismaClient`, `Prisma`, every enum. Server only. |
 | `dist/enums.js` | Enum values only, safe for client components (`@needcode/db/enums`). |
 | `dist/**/*.d.ts` | Types, including the model types (`User`, `Article`, ...) and Prisma input types. |
 | `prisma/schema.prisma` | The schema, for reference (`@needcode/db/schema.prisma`). |

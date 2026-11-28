@@ -68,6 +68,8 @@ for (const name of [
   "FeatureArticleError",
   "FEATURED_AUTHOR_BADGE",
   "readingMinutes",
+  "consumeRateLimit",
+  "pruneRateLimits",
   "PrismaClient",
   "Prisma",
   "Role",

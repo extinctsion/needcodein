@@ -514,3 +514,14 @@ model Redirect {
   statusCode Int      @default(301)
   createdAt  DateTime @default(now())
 }
+
+/// Fixed-window request counters for rate limiting (see docs/security.md).
+/// `key` is "<policy>:<subject>", where the subject is a user ID or a hashed IP address.
+/// Rows are short-lived and pruned by the app; nothing else references them.
+model RateLimit {
+  key         String   @id
+  count       Int
+  windowStart DateTime
+
+  @@index([windowStart])
+}

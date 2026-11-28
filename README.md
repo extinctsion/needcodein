@@ -18,7 +18,7 @@ pnpm db:deploy && pnpm db:seed        # create tables and load sample data
 pnpm dev                              # http://localhost:3000
 ```
 
-Full steps, including a Neon branch instead of Docker: [docs/local-setup.md](docs/local-setup.md). Hosting, previews and migrations in production: [docs/deployment.md](docs/deployment.md).
+Full steps, including a Neon branch instead of Docker: [docs/local-setup.md](docs/local-setup.md). Hosting, previews and migrations in production: [docs/deployment.md](docs/deployment.md). Security headers, CSRF and rate limits: [docs/security.md](docs/security.md); reporting a vulnerability: [SECURITY.md](SECURITY.md).
 
 | Command | What it does |
 | --- | --- |

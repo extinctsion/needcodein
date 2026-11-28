@@ -13,6 +13,8 @@ needcode.in uses its own Google sign-in (OAuth 2.0 authorization code flow with 
    - creates a `Session` and sets the session cookie, then redirects to `next`, or to `/onboarding?next=…` when the user has no username yet.
 3. **Sign out**: a form `POST /api/auth/sign-out`. With `scope=all` it deletes every `WEB` session of the user ("sign out of all devices"). Admin-app sessions are left alone.
 
+Starting sign-in, the callback and the dev login are rate limited per IP (30 per 10 minutes, [`security.md`](security.md#rate-limiting)); over the limit they answer `429` with `Retry-After`.
+
 Errors land on `/sign-in?error=<code>` with a friendly message: `cancelled`, `expired`, `failed`, `banned`, `email_conflict`, `unavailable` (Google not configured). The reason for a `failed` sign-in is logged on the server, never the token.
 
 `next` only accepts a path on this site (`/write`, `/@ada?tab=posts`). Absolute URLs, `//host`, `/\host`, control characters and `/api/*` fall back to `/`, so the flow can't be used as an open redirect.

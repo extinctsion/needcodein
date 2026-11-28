@@ -51,11 +51,11 @@ Names come from [`.env.example`](../.env.example). Set them in **Site configurat
 | `SESSION_SECRET` | Long random value | A **different** random value |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Production OAuth client ([`auth.md`](auth.md)) | Dev OAuth client |
 | `GOOGLE_REDIRECT_URI` | Optional: defaults to the site URL + `/api/auth/google/callback` | Leave unset, so each preview uses its own URL |
-| `R2_*` | Production bucket (#15) | A separate preview bucket |
+| `R2_*` | Production bucket (#15). `R2_PUBLIC_URL` and `R2_ACCOUNT_ID` are also read **at build time** for the Content Security Policy ([`security.md`](security.md)) | A separate preview bucket |
 | `REVALIDATE_SECRET` | Shared with the admin app (#20) | A different value |
 | `DEV_LOGIN_ENABLED` | Never set | Never set |
 
-Mark connection strings and secrets as **secret** where your plan allows it. `DIRECT_URL` must reach the **Builds** scope (production runs migrations during the build). Everything else must reach **Functions**. Leaving the default "all scopes" covers both.
+Mark connection strings and secrets as **secret** where your plan allows it. `DIRECT_URL`, `R2_PUBLIC_URL` and `R2_ACCOUNT_ID` must reach the **Builds** scope (production runs migrations during the build; the CSP is fixed at build time). Everything else must reach **Functions**. Leaving the default "all scopes" covers both.
 
 ### 4. GitHub (for per-PR databases)
 

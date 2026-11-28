@@ -9,12 +9,17 @@ import {
 import { GoogleConfigError, authorizationUrl, googleConfig } from "@/lib/auth/google";
 import { randomToken } from "@/lib/auth/tokens";
 import { routes } from "@/lib/routes";
+import { rateLimitRequest } from "@/lib/security/rate-limit";
 
 /**
  * Starts Google sign-in: stores state, nonce and the PKCE verifier in a short-lived cookie,
  * then sends the browser to Google. `?next=/path` is where to land afterwards.
+ * Rate limited per IP (the `auth` policy, shared with the callback).
  */
-export function GET(request: NextRequest) {
+export async function GET(request: NextRequest) {
+  const limited = await rateLimitRequest(request, "auth", { format: "html" });
+  if (limited) return limited;
+
   let config;
   try {
     config = googleConfig();

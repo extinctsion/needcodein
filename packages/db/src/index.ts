@@ -9,6 +9,12 @@ export {
   type FeatureArticleResult,
 } from "./featuring";
 export { readingMinutes } from "./reading-time";
+export {
+  consumeRateLimit,
+  pruneRateLimits,
+  type RateLimitResult,
+  type RateLimitRule,
+} from "./rate-limit";
 // PrismaClient, the Prisma namespace, every enum and the model types (User, Article, ...).
 export * from "./generated/prisma/client";
 // Input and output types such as UserCreateInput and ArticleWhereInput.
