@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { SiteHeaderForSession } from "@/components/site-header-session";
 import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
 import { themeScript } from "@/lib/theme";
 import { fontVariables } from "./fonts";
@@ -58,7 +60,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <SiteHeader />
+        <Suspense fallback={<SiteHeader loading />}>
+          <SiteHeaderForSession />
+        </Suspense>
         <div id="main" className="flex flex-1 flex-col">
           {children}
         </div>

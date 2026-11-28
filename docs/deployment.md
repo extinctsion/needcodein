@@ -49,7 +49,8 @@ Names come from [`.env.example`](../.env.example). Set them in **Site configurat
 | `DIRECT_URL` | Neon `main`, direct | `preview-base`, direct |
 | `APP_URL` | Leave unset for now. Metadata falls back to Netlify's URL; set it once a custom domain is live | Leave unset (previews use their own URL) |
 | `SESSION_SECRET` | Long random value | A **different** random value |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Production OAuth client (#10) | Dev OAuth client |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Production OAuth client ([`auth.md`](auth.md)) | Dev OAuth client |
+| `GOOGLE_REDIRECT_URI` | Optional: defaults to the site URL + `/api/auth/google/callback` | Leave unset, so each preview uses its own URL |
 | `R2_*` | Production bucket (#15) | A separate preview bucket |
 | `REVALIDATE_SECRET` | Shared with the admin app (#20) | A different value |
 | `DEV_LOGIN_ENABLED` | Never set | Never set |
