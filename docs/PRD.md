@@ -201,7 +201,7 @@ needcodein/
 
 ### 8.3 Sharing with the admin repo
 - **This repo owns the schema and migrations.** Migrations run only from this repo's deploy pipeline.
-- On each release, CI publishes `@needcode/db` (Prisma schema, generated client and helpers) to **GitHub Packages** with a semver version. The admin repo pins a version.
+- On each release, CI publishes `@needcode/db` (Prisma schema, generated client and helpers) to **GitHub Packages** with a semver version. GitHub requires the owner's scope, so it is published as `@extinctsion/needcode-db` and installed under the `@needcode/db` name with a pnpm alias (`docs/db-package.md`). The admin repo pins a version.
 - Changes to the schema are made here first. The admin repo then bumps its dependency.
 - **Revalidation:** after an admin action changes public content, the admin app calls `POST needcode.in/api/revalidate` with a shared secret and the paths or tags to refresh.
 - Nothing about admin internals or secrets lives in this repo.

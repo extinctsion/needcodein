@@ -9,6 +9,7 @@ export {
   type FeatureArticleResult,
 } from "./featuring";
 export { readingMinutes } from "./reading-time";
-export { PrismaClient, Prisma } from "./generated/prisma/client";
+// PrismaClient, the Prisma namespace, every enum and the model types (User, Article, ...).
+export * from "./generated/prisma/client";
+// Input and output types such as UserCreateInput and ArticleWhereInput.
 export type * from "./generated/prisma/models";
-export * from "./generated/prisma/enums";

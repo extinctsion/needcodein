@@ -39,7 +39,7 @@ Every pull request (forks included) and every push to `main` runs [`.github/work
 ## Repo layout
 ```
 apps/web/      needcode.in (Next.js App Router)
-packages/db/   Prisma schema and client, published as @needcode/db
+packages/db/   Prisma schema and client (@needcode/db), see docs/db-package.md
 docs/          PRD, designs, UI foundations (docs/ui.md) and contracts
 ```
 

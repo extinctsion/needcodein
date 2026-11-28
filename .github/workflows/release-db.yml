@@ -1,0 +1,86 @@
+name: Release @needcode/db
+
+# Publishes packages/db to GitHub Packages when a `db-v<version>` tag is pushed,
+# e.g. `db-v0.2.0`. See docs/db-package.md. This workflow never runs migrations
+# and has no database: migrations run only from the app's deploy pipeline.
+on:
+  push:
+    tags: ["db-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-db
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish to GitHub Packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      # GitHub Packages only accepts the repo owner's scope, so the published copy is renamed.
+      # The workspace and every import keep using @needcode/db (consumers install it with a
+      # pnpm alias, see docs/db-package.md).
+      PUBLISHED_NAME: "@extinctsion/needcode-db"
+      # Deliberately unset, so nothing here can reach a database.
+      DATABASE_URL: ""
+      DIRECT_URL: ""
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          registry-url: https://npm.pkg.github.com
+          scope: "@extinctsion"
+
+      - name: Check the tag matches the package version
+        working-directory: packages/db
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "db-v$version" ]; then
+            echo "::error::Tag $TAG does not match packages/db/package.json version $version (expected db-v$version)."
+            exit 1
+          fi
+          if ! grep -q "^## $version " CHANGELOG.md; then
+            echo "::error::packages/db/CHANGELOG.md has no '## $version' section."
+            exit 1
+          fi
+
+      # Also runs `prisma generate` through the package's prepare script.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate schema
+        run: pnpm db:validate
+
+      - name: Typecheck and test
+        run: |
+          pnpm --filter @needcode/db typecheck
+          pnpm --filter @needcode/db test
+
+      - name: Use the published package name
+        working-directory: packages/db
+        run: npm pkg set name="$PUBLISHED_NAME"
+
+      - name: Build and check the package
+        working-directory: packages/db
+        run: pnpm pack:check
+
+      - name: Publish
+        working-directory: packages/db
+        run: pnpm publish --no-git-checks
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

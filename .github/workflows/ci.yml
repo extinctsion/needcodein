@@ -58,6 +58,10 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # Packs @needcode/db as it would be published and checks files, exports and types.
+      - name: Check the @needcode/db package
+        run: pnpm --filter @needcode/db pack:check
+
   database:
     name: Migrations, seed and database tests
     runs-on: ubuntu-latest
