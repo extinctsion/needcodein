@@ -24,9 +24,12 @@ export function mediaOrigin(env: Env): string | undefined {
 
 /**
  * Where the browser PUTs uploads with a presigned URL: R2's S3 endpoint for our account
- * (path-style, `https://<account>.r2.cloudflarestorage.com/<bucket>/<key>`).
+ * (path-style, `https://<account>.r2.cloudflarestorage.com/<bucket>/<key>`), or `R2_ENDPOINT`
+ * when set (another S3-compatible store, e.g. for local development).
  */
 export function r2UploadOrigin(env: Env): string | undefined {
+  const override = originOf(env.R2_ENDPOINT);
+  if (override) return override;
   const account = env.R2_ACCOUNT_ID?.trim();
   if (!account || !/^[a-z0-9]+$/i.test(account)) return undefined;
   return `https://${account}.r2.cloudflarestorage.com`;

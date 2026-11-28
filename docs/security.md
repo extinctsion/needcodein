@@ -38,7 +38,7 @@ Set on every route by `headers()` in [`apps/web/next.config.ts`](../apps/web/nex
 | `base-uri` | `'self'` | |
 | | `upgrade-insecure-requests` (not in `next dev`) | |
 
-The R2 origins come from `R2_PUBLIC_URL` and `R2_ACCOUNT_ID`, and are left out when unset or malformed. `headers()` runs at **build time**, so those variables must be available to the build (on Netlify, the Builds scope), and changing them needs a rebuild. The image upload work (#15) must sign **path-style** URLs (`https://<account>.r2.cloudflarestorage.com/<bucket>/<key>`) to match `connect-src`, and the bucket needs a CORS rule allowing `PUT` from our origins.
+The R2 origins come from `R2_PUBLIC_URL` and `R2_ACCOUNT_ID` (or `R2_ENDPOINT`, when set), and are left out when unset or malformed. `headers()` runs at **build time**, so those variables must be available to the build (on Netlify, the Builds scope), and changing them needs a rebuild. Uploads use **path-style** presigned URLs (`https://<account>.r2.cloudflarestorage.com/<bucket>/<key>`) to match `connect-src`, and the bucket needs a CORS rule allowing `PUT` from our origins ([`media.md`](media.md#setting-up-r2)).
 
 Adding a third party (an embed, analytics, a CDN) means adding its exact origin to the directive it needs, in `headers.ts`, with a test.
 
@@ -79,7 +79,7 @@ Policies, in [`lib/security/rate-limit.ts`](../apps/web/lib/security/rate-limit.
 | `comment` | 10 / min | user | comments (#24) |
 | `reaction` | 60 / min | user | reactions, bookmarks, comment likes (#23) |
 | `report` | 10 / hour | user | reports (#25) |
-| `upload` | 30 / hour | user | presigned upload URLs (#15) |
+| `upload` | 30 / hour | user | `POST /api/uploads` ([`media.md`](media.md)) |
 
 Using it:
 

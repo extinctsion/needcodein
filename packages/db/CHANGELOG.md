@@ -4,6 +4,8 @@ All notable changes to `@needcode/db`. Versions follow the rules in [`docs/db-pa
 
 ## Unreleased
 
+- `MediaAsset.confirmedAt` (migration `20261128190000_media_asset_confirmed`): null until the server has checked the uploaded file. Only confirmed assets may be used.
+
 - `RateLimit` model (migration `20261128150000_rate_limit`): fixed-window request counters.
 - `consumeRateLimit()` and `pruneRateLimits()`: atomic, Postgres-backed rate limiting, usable from both apps.
 
