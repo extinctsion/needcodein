@@ -1,0 +1,516 @@
+// Shared Prisma schema for needcode.in and admin.needcode.in.
+// This repo owns the schema and its migrations (see CLAUDE.md and docs/PRD.md §7–8.3).
+// Model reference: docs/database.md. Keep that file in sync when you change this one.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enums ──────────────────────────────────────────────────────────────────
+
+enum Role {
+  USER
+  REVIEWER
+  ADMIN
+}
+
+enum SessionApp {
+  WEB
+  ADMIN
+}
+
+enum ThemePreference {
+  SYSTEM
+  LIGHT
+  DARK
+}
+
+enum ArticleStatus {
+  DRAFT
+  SUBMITTED
+  IN_REVIEW
+  CHANGES_REQUESTED
+  REJECTED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum RevisionStatus {
+  PENDING
+  CHANGES_REQUESTED
+  APPROVED
+  REJECTED
+}
+
+enum ReviewDecision {
+  APPROVED
+  CHANGES_REQUESTED
+  REJECTED
+}
+
+enum ReactionType {
+  LIKE
+  INSIGHTFUL
+}
+
+enum NotificationType {
+  ARTICLE_APPROVED
+  ARTICLE_FEATURED
+  ARTICLE_REPLACED_AS_FEATURED
+  ARTICLE_CHANGES_REQUESTED
+  ARTICLE_REJECTED
+  BADGE_EARNED
+  COMMENT_REPLY
+  ARTICLE_COMMENT
+  NEW_FOLLOWER
+  FOLLOWED_AUTHOR_POSTED
+}
+
+enum ReportTargetType {
+  ARTICLE
+  COMMENT
+}
+
+enum ReportReason {
+  SPAM
+  ABUSE
+  PLAGIARISM
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+// ─── Accounts ───────────────────────────────────────────────────────────────
+
+/// A person who signed in with Google. Deleting an account anonymises the row
+/// (personal fields cleared, `deletedAt` set) so their content stays up as
+/// "Deleted user" and the username stays reserved.
+model User {
+  id              String          @id @default(cuid())
+  /// Null only after account deletion.
+  email           String?         @unique
+  /// Google's stable subject ID. Null only after account deletion.
+  googleSub       String?         @unique
+  /// Lowercase only (CHECK constraint in SQL). Null until onboarding is done.
+  username        String?         @unique
+  name            String?
+  avatarUrl       String?
+  bio             String?
+  location        String?
+  websiteUrl      String?
+  githubUrl       String?
+  linkedinUrl     String?
+  role            Role            @default(USER)
+  themePreference ThemePreference @default(SYSTEM)
+  bannedAt        DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  sessions        Session[]
+  articles        Article[]       @relation("ArticleAuthor")
+  comments        Comment[]
+  reactions       Reaction[]
+  commentLikes    CommentLike[]
+  bookmarks       Bookmark[]
+  following       Follow[]        @relation("Follower")
+  followers       Follow[]        @relation("Following")
+  tagFollows      TagFollow[]
+  notifications   Notification[]
+  badges          UserBadge[]     @relation("BadgeRecipient")
+  badgesAwarded   UserBadge[]     @relation("BadgeAwarder")
+  trackProgress   TrackProgress[]
+  reviewNotes     ReviewNote[]
+  reports         Report[]        @relation("Reporter")
+  reportsResolved Report[]        @relation("ReportResolver")
+  auditLogs       AuditLog[]
+  mediaAssets     MediaAsset[]
+}
+
+/// A signed-in browser. `id` is the SHA-256 hash of the cookie value, so a
+/// leaked database row cannot be used as a cookie.
+model Session {
+  id         String     @id
+  userId     String
+  app        SessionApp @default(WEB)
+  expiresAt  DateTime
+  createdAt  DateTime   @default(now())
+  lastSeenAt DateTime   @default(now())
+  userAgent  String?
+  ip         String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ─── Tracks and topics ──────────────────────────────────────────────────────
+
+/// An ordered learning path, e.g. "System Design".
+model Track {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  description String?
+  position    Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  topics Topic[]
+
+  @@index([position])
+}
+
+/// One subject in a track, e.g. "Design Twitter" at /system-design/twitter.
+model Topic {
+  id                 String   @id @default(cuid())
+  trackId            String
+  slug               String
+  title              String
+  summary            String?
+  position           Int
+  /// At most one featured article per topic, and an article features at most one topic.
+  featuredArticleId  String?  @unique
+  /// Admin flag for the "Can you write it better?" sidebar.
+  needsBetterArticle Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  track           Track           @relation(fields: [trackId], references: [id], onDelete: Restrict)
+  featuredArticle Article?        @relation("FeaturedArticle", fields: [featuredArticleId], references: [id], onDelete: SetNull)
+  articles        Article[]       @relation("TopicArticles")
+  progress        TrackProgress[]
+
+  @@unique([trackId, slug])
+  @@index([trackId, position])
+}
+
+// ─── Articles ───────────────────────────────────────────────────────────────
+
+model Article {
+  id             String                   @id @default(cuid())
+  authorId       String
+  /// Null for standalone posts.
+  topicId        String?
+  slug           String
+  title          String
+  coverUrl       String?
+  bodyMarkdown   String
+  /// Sanitised HTML rendered from bodyMarkdown. Never store unsanitised HTML here.
+  bodyHtml       String?
+  status         ArticleStatus            @default(DRAFT)
+  /// Order among the topic's alternatives, set by admins. Lower comes first.
+  rankInTopic    Int?
+  readingMinutes Int                      @default(1)
+  submittedAt    DateTime?
+  publishedAt    DateTime?
+  archivedAt     DateTime?
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+  /// Generated column (title weight A, body weight B) with a GIN index; see the init migration.
+  searchVector   Unsupported("tsvector")? @default(dbgenerated())
+
+  author      User              @relation("ArticleAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  topic       Topic?            @relation("TopicArticles", fields: [topicId], references: [id], onDelete: SetNull)
+  featuredIn  Topic?            @relation("FeaturedArticle")
+  revisions   ArticleRevision[]
+  tags        ArticleTag[]
+  comments    Comment[]
+  reactions   Reaction[]
+  bookmarks   Bookmark[]
+  reviewNotes ReviewNote[]
+  reports     Report[]
+  badgeAwards UserBadge[]
+
+  @@unique([authorId, slug])
+  @@index([status, publishedAt(sort: Desc)])
+  @@index([topicId, status, rankInTopic])
+  @@index([authorId, status])
+  @@index([searchVector], type: Gin)
+}
+
+/// A pending edit to a published article. The live article is unchanged until
+/// a reviewer approves the revision.
+model ArticleRevision {
+  id           String         @id @default(cuid())
+  articleId    String
+  title        String
+  bodyMarkdown String
+  status       RevisionStatus @default(PENDING)
+  createdAt    DateTime       @default(now())
+  reviewedAt   DateTime?
+
+  article     Article      @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  reviewNotes ReviewNote[]
+
+  @@index([articleId, status])
+}
+
+/// A reviewer's decision and note on an article or one of its revisions.
+model ReviewNote {
+  id         String         @id @default(cuid())
+  articleId  String
+  revisionId String?
+  reviewerId String
+  decision   ReviewDecision
+  note       String?
+  createdAt  DateTime       @default(now())
+
+  article  Article          @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  revision ArticleRevision? @relation(fields: [revisionId], references: [id], onDelete: SetNull)
+  reviewer User             @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([articleId, createdAt])
+}
+
+model Tag {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+
+  articles  ArticleTag[]
+  followers TagFollow[]
+}
+
+model ArticleTag {
+  articleId String
+  tagId     String
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  tag     Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, tagId])
+  @@index([tagId])
+}
+
+// ─── Community ──────────────────────────────────────────────────────────────
+
+/// Threaded with one level of replies: a reply's parent must itself have no parent
+/// (enforced in the app).
+model Comment {
+  id        String    @id @default(cuid())
+  articleId String
+  authorId  String
+  parentId  String?
+  body      String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  editedAt  DateTime?
+  /// Hidden by a moderator.
+  hiddenAt  DateTime?
+  /// Deleted by its author. Kept so replies still have a parent.
+  deletedAt DateTime?
+
+  article Article       @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  author  User          @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  parent  Comment?      @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies Comment[]     @relation("CommentReplies")
+  likes   CommentLike[]
+  reports Report[]
+
+  @@index([articleId, createdAt])
+  @@index([authorId, createdAt])
+  @@index([parentId])
+}
+
+model Reaction {
+  userId    String
+  articleId String
+  type      ReactionType
+  createdAt DateTime     @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, articleId, type])
+  @@index([articleId, type])
+}
+
+model CommentLike {
+  userId    String
+  commentId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comment Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@id([userId, commentId])
+  @@index([commentId])
+}
+
+model Bookmark {
+  userId    String
+  articleId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, articleId])
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+/// `followerId` follows `followingId`. Self-follows are blocked by a CHECK constraint.
+model Follow {
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followingId])
+  @@index([followingId])
+}
+
+model TagFollow {
+  userId    String
+  tagId     String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([userId, tagId])
+  @@index([tagId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  /// Shape depends on `type`. Only include data the recipient may see.
+  payload   Json
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt(sort: Desc)])
+}
+
+// ─── Badges and progress ────────────────────────────────────────────────────
+
+model Badge {
+  id          String   @id @default(cuid())
+  /// Stable key used in code, e.g. "featured-author".
+  slug        String   @unique
+  name        String
+  description String
+  iconUrl     String?
+  createdAt   DateTime @default(now())
+
+  awards UserBadge[]
+}
+
+/// A badge given to a user. Featured Author awards link to the article that
+/// earned them and are kept when that article is later replaced.
+model UserBadge {
+  id          String   @id @default(cuid())
+  userId      String
+  badgeId     String
+  articleId   String?
+  awardedById String?
+  awardedAt   DateTime @default(now())
+
+  user      User     @relation("BadgeRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  badge     Badge    @relation(fields: [badgeId], references: [id], onDelete: Restrict)
+  article   Article? @relation(fields: [articleId], references: [id], onDelete: SetNull)
+  awardedBy User?    @relation("BadgeAwarder", fields: [awardedById], references: [id], onDelete: SetNull)
+
+  @@unique([userId, badgeId, articleId])
+  @@index([userId, awardedAt(sort: Desc)])
+}
+
+model TrackProgress {
+  userId      String
+  topicId     String
+  completedAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@id([userId, topicId])
+  @@index([topicId])
+}
+
+// ─── Moderation and admin ───────────────────────────────────────────────────
+
+/// A report on an article or a comment. Exactly one of `articleId` and
+/// `commentId` is set, matching `targetType` (CHECK constraint in SQL).
+model Report {
+  id           String           @id @default(cuid())
+  reporterId   String
+  targetType   ReportTargetType
+  articleId    String?
+  commentId    String?
+  reason       ReportReason
+  note         String?
+  status       ReportStatus     @default(OPEN)
+  resolvedById String?
+  resolvedAt   DateTime?
+  createdAt    DateTime         @default(now())
+
+  reporter   User     @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  resolvedBy User?    @relation("ReportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  article    Article? @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  comment    Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([reporterId, articleId])
+  @@index([reporterId, commentId])
+}
+
+/// Written by the admin app for every admin action.
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  targetType String
+  targetId   String
+  before     Json?
+  after      Json?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([targetType, targetId])
+  @@index([actorId, createdAt])
+}
+
+/// An image uploaded to Cloudflare R2.
+model MediaAsset {
+  id        String   @id @default(cuid())
+  ownerId   String
+  r2Key     String   @unique
+  mime      String
+  bytes     Int
+  width     Int?
+  height    Int?
+  createdAt DateTime @default(now())
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+
+  @@index([ownerId, createdAt])
+}
+
+/// Permanent redirects for changed topic slugs and old analyzer URLs.
+model Redirect {
+  id         String   @id @default(cuid())
+  fromPath   String   @unique
+  toPath     String
+  statusCode Int      @default(301)
+  createdAt  DateTime @default(now())
+}

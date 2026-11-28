@@ -40,7 +40,7 @@ jobs:
       - name: Check formatting
         run: pnpm format:check
 
-      # No-ops until the Prisma schema lands in packages/db (#6).
+      # Neither step needs a database.
       - name: Prisma validate
         run: pnpm db:validate
       - name: Prisma generate
@@ -57,3 +57,58 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+  database:
+    name: Migrations, seed and database tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # A throwaway Postgres for this job only. The credentials are not secrets.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: needcode
+          POSTGRES_PASSWORD: needcode
+          POSTGRES_DB: needcode
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U needcode"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql://needcode:needcode@localhost:5432/needcode
+      DIRECT_URL: postgresql://needcode:needcode@localhost:5432/needcode
+      TEST_DATABASE_URL: postgresql://needcode:needcode@localhost:5432/needcode
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Apply migrations to an empty database
+        run: pnpm db:deploy
+
+      # Fails if the migrations and schema.prisma disagree, e.g. a schema change without a migration.
+      - name: Check migrations match the schema
+        working-directory: packages/db
+        run: pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+
+      - name: Seed
+        run: pnpm db:seed
+
+      - name: Seed again (must be idempotent)
+        run: pnpm db:seed
+
+      - name: Database tests
+        run: pnpm --filter @needcode/db test

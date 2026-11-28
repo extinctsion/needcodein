@@ -17,7 +17,12 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:validate": "pnpm -r --if-present prisma:validate",
-    "db:generate": "pnpm -r --if-present prisma:generate"
+    "db:generate": "pnpm -r --if-present prisma:generate",
+    "db:migrate": "pnpm --filter @needcode/db migrate:dev",
+    "db:deploy": "pnpm --filter @needcode/db migrate:deploy",
+    "db:seed": "pnpm --filter @needcode/db seed",
+    "db:reset": "pnpm --filter @needcode/db reset",
+    "db:studio": "pnpm --filter @needcode/db studio"
   },
   "devDependencies": {
     "prettier": "3.10.1"
