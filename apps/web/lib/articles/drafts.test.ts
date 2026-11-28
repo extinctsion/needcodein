@@ -142,6 +142,7 @@ function fakeDb() {
         for (const row of data) articleTags.add(`${row.articleId}|${row.tagId}`);
       },
     },
+    reviewNote: { findFirst: async () => null },
     $transaction: async <T>(body: (tx: unknown) => Promise<T>) => body(db),
   };
 
@@ -371,6 +372,8 @@ describe("loadArticleForEditor", () => {
       coverUrl: null,
       topicId: null,
       tags: ["caching", "systemdesign"],
+      revision: null,
+      latestNote: null,
     });
   });
 

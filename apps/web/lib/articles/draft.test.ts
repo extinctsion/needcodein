@@ -1,3 +1,4 @@
+import { AUTHOR_EDITABLE_ARTICLE_STATUSES } from "@needcode/db";
 import { describe, expect, it } from "vitest";
 import {
   BODY_MAX_LENGTH,
@@ -8,7 +9,10 @@ import {
   parseTagList,
   savableTags,
   slugify,
+  submissionProblem,
   validateDraft,
+  EDITABLE_STATUSES,
+  SUBMIT_MIN_BODY_LENGTH,
 } from "./draft";
 
 const valid = {
@@ -137,4 +141,19 @@ describe("hasContent", () => {
     expect(hasContent({ ...empty, bodyMarkdown: "x" })).toBe(true);
     expect(hasContent({ ...empty, topicId: "t1" })).toBe(true);
   });
+});
+
+describe("submissionProblem", () => {
+  const body = "x".repeat(SUBMIT_MIN_BODY_LENGTH);
+  it("needs a title and enough text", () => {
+    expect(submissionProblem({ title: "Design Twitter", bodyMarkdown: body })).toBeNull();
+    expect(submissionProblem({ title: "   ", bodyMarkdown: body })).toMatch(/title/);
+    expect(
+      submissionProblem({ title: "Design Twitter", bodyMarkdown: ` ${body.slice(1)} ` }),
+    ).toMatch(/at least/);
+  });
+});
+
+it("matches the shared rules in @needcode/db", () => {
+  expect([...EDITABLE_STATUSES]).toEqual([...AUTHOR_EDITABLE_ARTICLE_STATUSES]);
 });

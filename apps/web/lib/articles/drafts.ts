@@ -1,4 +1,10 @@
-import type { ArticleStatus, PrismaClient } from "@needcode/db";
+import {
+  OPEN_REVISION_STATUSES,
+  type ArticleStatus,
+  type PrismaClient,
+  type ReviewDecision,
+  type RevisionStatus,
+} from "@needcode/db";
 import { findUsableMedia } from "@/lib/media/uploads";
 import type { MediaConfig } from "@/lib/media/storage";
 import {
@@ -10,6 +16,7 @@ import {
   validateDraft,
   type DraftFields,
   type DraftProblem,
+  type ReviewNoteView,
   type TagOption,
   type TopicGroup,
 } from "./draft";
@@ -38,7 +45,7 @@ export type SaveDraftInput = {
 export type SaveDraftProblem = "invalid" | "not_found" | "not_editable" | "conflict";
 
 export type SaveDraftResult =
-  | { ok: true; id: string; updatedAt: string; status: ArticleStatus }
+  | { ok: true; id: string; updatedAt: string; status: ArticleStatus | RevisionStatus }
   | { ok: false; problem: SaveDraftProblem; message: string; field?: DraftProblem["field"] };
 
 const MESSAGES: Record<Exclude<SaveDraftProblem, "invalid">, string> = {
@@ -48,20 +55,20 @@ const MESSAGES: Record<Exclude<SaveDraftProblem, "invalid">, string> = {
     "This draft was changed somewhere else (another tab or device). Reload to get the latest version; copy anything you want to keep first.",
 };
 
-const failure = (problem: Exclude<SaveDraftProblem, "invalid">): SaveDraftResult => ({
+export const failure = (problem: Exclude<SaveDraftProblem, "invalid">): SaveDraftResult => ({
   ok: false,
   problem,
   message: MESSAGES[problem],
 });
 
-const invalid = (problem: DraftProblem): SaveDraftResult => ({
+export const invalid = (problem: DraftProblem): SaveDraftResult => ({
   ok: false,
   problem: "invalid",
   message: problem.message,
   field: problem.field,
 });
 
-function isUniqueViolation(error: unknown): boolean {
+export function isUniqueViolation(error: unknown): boolean {
   return (
     typeof error === "object" && error !== null && (error as { code?: unknown }).code === "P2002"
   );
@@ -237,10 +244,29 @@ export async function saveDraft(
 export type EditorArticle = DraftFields & {
   id: string;
   status: ArticleStatus;
-  updatedAt: string;
+  /**
+   * The version the editor starts from, for compare-and-set saves: the article's `updatedAt`,
+   * or for a published article its open revision's (null when there is none yet).
+   */
+  updatedAt: string | null;
+  /** Published articles only: the open edit, if there is one. */
+  revision: { id: string; status: RevisionStatus } | null;
+  /** The latest reviewer note on what is being edited (the article, or its open revision). */
+  latestNote: ReviewNoteView | null;
 };
 
-/** One of `authorId`'s articles, shaped for the editor, or null if there is no such article. */
+const noteSelect = { decision: true, note: true, createdAt: true } as const;
+
+const noteView = (note: { decision: ReviewDecision; note: string | null; createdAt: Date }) => ({
+  decision: note.decision,
+  note: note.note,
+  createdAt: note.createdAt.toISOString(),
+});
+
+/**
+ * One of `authorId`'s articles, shaped for the editor, or null if there is no such article.
+ * For a published article, the title and body come from its open revision when it has one.
+ */
 export async function loadArticleForEditor(
   db: PrismaClient,
   authorId: string,
@@ -257,18 +283,36 @@ export async function loadArticleForEditor(
       coverUrl: true,
       topicId: true,
       tags: { select: { tag: { select: { slug: true } } } },
+      revisions: {
+        where: { status: { in: [...OPEN_REVISION_STATUSES] } },
+        select: { id: true, status: true, title: true, bodyMarkdown: true, updatedAt: true },
+        take: 1,
+      },
     },
   });
   if (!article) return null;
+
+  const revision = article.status === "PUBLISHED" ? (article.revisions[0] ?? null) : null;
+  const latestNote = await db.reviewNote.findFirst({
+    where: { articleId: article.id, revisionId: revision ? revision.id : null },
+    orderBy: { createdAt: "desc" },
+    select: noteSelect,
+  });
+
   return {
     id: article.id,
     status: article.status,
-    updatedAt: article.updatedAt.toISOString(),
-    title: article.title,
-    bodyMarkdown: article.bodyMarkdown,
+    updatedAt:
+      article.status === "PUBLISHED"
+        ? (revision?.updatedAt.toISOString() ?? null)
+        : article.updatedAt.toISOString(),
+    title: revision?.title ?? article.title,
+    bodyMarkdown: revision?.bodyMarkdown ?? article.bodyMarkdown,
     coverUrl: article.coverUrl,
     topicId: article.topicId,
     tags: article.tags.map((t) => t.tag.slug).sort(),
+    revision: revision ? { id: revision.id, status: revision.status } : null,
+    latestNote: latestNote ? noteView(latestNote) : null,
   };
 }
 
@@ -280,6 +324,7 @@ export async function loadEditorOptions(
     db.track.findMany({
       orderBy: { position: "asc" },
       select: {
+        id: true,
         title: true,
         topics: { orderBy: { position: "asc" }, select: { id: true, title: true } },
       },
@@ -289,7 +334,7 @@ export async function loadEditorOptions(
   return {
     topics: tracks
       .filter((track) => track.topics.length > 0)
-      .map((track) => ({ track: track.title, topics: track.topics })),
+      .map((track) => ({ id: track.id, track: track.title, topics: track.topics })),
     tags,
   };
 }

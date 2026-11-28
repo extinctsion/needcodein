@@ -51,7 +51,7 @@ Names come from [`.env.example`](../.env.example). Set them in **Site configurat
 | `SESSION_SECRET` | Long random value | A **different** random value |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Production OAuth client ([`auth.md`](auth.md)) | Dev OAuth client |
 | `GOOGLE_REDIRECT_URI` | Optional: defaults to the site URL + `/api/auth/google/callback` | Leave unset, so each preview uses its own URL |
-| `R2_*` | Production bucket ([`media.md`](media.md#setting-up-r2)). `R2_PUBLIC_URL` and `R2_ACCOUNT_ID` are also read **at build time** for the Content Security Policy ([`security.md`](security.md)) | A separate preview bucket |
+| `R2_*` | Production bucket ([`media.md`](media.md#setting-up-r2)). `R2_PUBLIC_URL` and `R2_ACCOUNT_ID` are also read **at build time** for the Content Security Policy ([`security.md`](security.md)) | Leave unset: previews run without image uploads |
 | `REVALIDATE_SECRET` | Shared with the admin app (#20) | A different value |
 | `DEV_LOGIN_ENABLED` | Never set | Never set |
 

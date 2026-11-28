@@ -5,6 +5,8 @@ const state = vi.hoisted(() => ({
   user: { id: "u1", username: "riya" } as { id: string; username: string } | null,
   limited: false,
   saves: [] as unknown[],
+  submits: [] as unknown[],
+  revisions: [] as unknown[],
 }));
 
 vi.mock("@/lib/auth/server", () => ({
@@ -26,12 +28,26 @@ vi.mock("@/lib/articles/drafts", () => ({
   },
 }));
 
-const { previewAction, saveDraftAction } = await import("./actions");
+vi.mock("@/lib/articles/review-flow", () => ({
+  saveRevision: async (_deps: unknown, authorId: string, input: unknown) => {
+    state.revisions.push({ authorId, input });
+    return { ok: true, id: "a1", updatedAt: "2026-11-28T10:00:00.000Z", status: "DRAFT" };
+  },
+  submitForReview: async (_deps: unknown, actor: unknown, input: unknown) => {
+    state.submits.push({ actor, input });
+    return { ok: true, kind: "article" };
+  },
+}));
+
+const { previewAction, saveDraftAction, saveRevisionAction, submitAction } =
+  await import("./actions");
 
 beforeEach(() => {
   state.user = { id: "u1", username: "riya" };
   state.limited = false;
   state.saves = [];
+  state.submits = [];
+  state.revisions = [];
 });
 
 describe("saveDraftAction", () => {
@@ -84,5 +100,56 @@ describe("previewAction", () => {
     state.limited = false;
     state.user = null;
     expect(await previewAction("hi")).toMatchObject({ ok: false });
+  });
+});
+
+describe("submitAction", () => {
+  it("submits as the signed-in user", async () => {
+    expect(await submitAction({ id: "a1", expectedUpdatedAt: "v1" })).toEqual({
+      ok: true,
+      kind: "article",
+    });
+    expect(state.submits).toEqual([
+      { actor: { id: "u1", username: "riya" }, input: { id: "a1", expectedUpdatedAt: "v1" } },
+    ]);
+  });
+
+  it("refuses bad input, signed-out and rate-limited requests", async () => {
+    expect(await submitAction({ id: 5, expectedUpdatedAt: null } as never)).toMatchObject({
+      ok: false,
+    });
+    state.limited = true;
+    expect(await submitAction({ id: "a1", expectedUpdatedAt: "v1" })).toMatchObject({
+      problem: "rate_limited",
+    });
+    state.limited = false;
+    state.user = null;
+    expect(await submitAction({ id: "a1", expectedUpdatedAt: "v1" })).toMatchObject({
+      problem: "signed_out",
+    });
+    expect(state.submits).toEqual([]);
+  });
+});
+
+describe("saveRevisionAction", () => {
+  it("saves a revision as the signed-in user", async () => {
+    const result = await saveRevisionAction({ id: "a1", expectedUpdatedAt: null, fields: {} });
+    expect(result).toMatchObject({ ok: true });
+    expect(state.revisions).toEqual([
+      { authorId: "u1", input: { articleId: "a1", expectedUpdatedAt: null, fields: {} } },
+    ]);
+  });
+
+  it("needs an article id and a session", async () => {
+    expect(
+      await saveRevisionAction({ id: null, expectedUpdatedAt: null, fields: {} }),
+    ).toMatchObject({
+      problem: "not_found",
+    });
+    state.user = null;
+    expect(
+      await saveRevisionAction({ id: "a1", expectedUpdatedAt: null, fields: {} }),
+    ).toMatchObject({ problem: "signed_out" });
+    expect(state.revisions).toEqual([]);
   });
 });

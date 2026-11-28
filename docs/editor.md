@@ -1,6 +1,6 @@
 # Article editor
 
-The editor at `/write` (new article) and `/write/{id}` (an existing draft). PRD §5.4, issue #16, designs in [`design/`](design/README.md) (`editor-write`, `editor-preview`). Submitting for review and the "My articles" dashboard come with #17.
+The editor at `/write` (new article) and `/write/{id}` (an existing draft). PRD §5.4, issue #16, designs in [`design/`](design/README.md) (`editor-write`, `editor-preview`). Submitting for review, revisions and the "My articles" dashboard are in [`articles.md`](articles.md).
 
 Code: [`apps/web/app/write/`](../apps/web/app/write/) (pages, client components, server actions) and [`apps/web/lib/articles/`](../apps/web/lib/articles/) (draft rules and storage, independent of HTTP).
 
@@ -12,7 +12,7 @@ Code: [`apps/web/app/write/`](../apps/web/app/write/) (pages, client components,
 - **Autosave** with a "saved 2 min ago" status, plus "Save draft" and Ctrl/⌘+S.
 - A notice that published article text is licensed **CC BY-SA 4.0** (PRD §5.9).
 
-Only `DRAFT` and `CHANGES_REQUESTED` articles can be edited here. Others show their status instead. Editing a published article will create an `ArticleRevision` (#17).
+`DRAFT` and `CHANGES_REQUESTED` articles open in the editor. A **published** article opens as an edit (an `ArticleRevision`): only its title and body can change, and the live version stays up until a reviewer approves the edit. Other statuses show the status and the latest reviewer note instead. **Submit for review** saves first, then sends exactly that version ([`articles.md`](articles.md#submitting-this-app)).
 
 ## Saving
 

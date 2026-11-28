@@ -4,6 +4,8 @@ export const routes = {
   search: "/search",
   write: "/write",
   editArticle: (id: string) => `/write/${encodeURIComponent(id)}`,
+  dashboard: "/dashboard",
+  dashboardSubmitted: (id: string) => `/dashboard?submitted=${encodeURIComponent(id)}`,
   notifications: "/notifications",
   signIn: "/sign-in",
   onboarding: "/onboarding",

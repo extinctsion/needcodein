@@ -12,12 +12,16 @@ import {
   type DragEvent,
   type KeyboardEvent,
 } from "react";
+import NextLink from "next/link";
 import { ArticleHeader } from "@/components/article/article-header";
 import { MarkdownBody } from "@/components/markdown";
 import { Button, controlClasses } from "@/components/ui";
 import {
   BODY_MAX_LENGTH,
+  REVISION_STATUS_LABELS,
   STATUS_LABELS,
+  submissionProblem,
+  type ReviewNoteView,
   TITLE_MAX_LENGTH,
   savableTags,
   type DraftFields,
@@ -39,8 +43,16 @@ import { formatSavedAgo } from "@/lib/editor/time";
 import { IMAGE_ACCEPT, isImageType } from "@/lib/media/formats";
 import { UploadError, uploadImage } from "@/lib/media/upload-client";
 import { routes } from "@/lib/routes";
-import type { ArticleStatus } from "@needcode/db/enums";
-import { previewAction, type PreviewResult } from "./actions";
+import type { ArticleStatus, RevisionStatus } from "@needcode/db/enums";
+import { useRouter } from "next/navigation";
+import {
+  previewAction,
+  saveDraftAction,
+  saveRevisionAction,
+  submitAction,
+  type PreviewResult,
+} from "./actions";
+import { ReviewerNote } from "./reviewer-note";
 import { CoverImage } from "./cover-image";
 import { MarkdownToolbar, type ToolbarAction } from "./markdown-toolbar";
 import { TagInput } from "./tag-input";
@@ -50,6 +62,10 @@ export type EditorInitial = DraftFields & {
   id: string | null;
   status: ArticleStatus;
   updatedAt: string | null;
+  /** Published articles only: the open edit (revision), if any. */
+  revision?: { id: string; status: RevisionStatus } | null;
+  /** The latest reviewer note on what is being edited. */
+  latestNote?: ReviewNoteView | null;
 };
 
 type Mode = "write" | "preview";
@@ -107,10 +123,14 @@ export function ArticleEditor({
     [title, body, coverUrl, topic, tagText, knownTags],
   );
 
+  // A published article is edited as a revision: title and body only, reviewed before going live.
+  const isRevision = initial.status === "PUBLISHED";
+
   const autosave = useAutosave({
     fields,
     initialId: initial.id,
     initialUpdatedAt: initial.updatedAt,
+    saveAction: isRevision ? saveRevisionAction : saveDraftAction,
     onCreated: (id) => {
       // The draft now has an address: a reload opens it instead of a blank editor.
       window.history.replaceState(null, "", routes.editArticle(id));
@@ -121,6 +141,46 @@ export function ArticleEditor({
     autosave.problem?.kind === "invalid" && autosave.problem.field === field
       ? autosave.problem.message
       : undefined;
+
+  // ─── Submit for review ───────────────────────────────────────────────────
+
+  const router = useRouter();
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  async function submit() {
+    setSubmitError(null);
+    const incomplete = submissionProblem(fields);
+    if (incomplete) {
+      setSubmitError(incomplete);
+      return;
+    }
+    setSubmitting(true);
+    try {
+      // Submit exactly what is saved: save everything first, then send that version.
+      if (!(await autosave.flush())) {
+        setSubmitError("Your latest changes aren't saved yet, so nothing was submitted.");
+        return;
+      }
+      const { id, updatedAt } = autosave.version();
+      if (!id) {
+        setSubmitError("Write something first.");
+        return;
+      }
+      const result = await submitAction({ id, expectedUpdatedAt: updatedAt });
+      if (!result.ok) {
+        setSubmitError(result.message);
+        return;
+      }
+      autosave.stop();
+      router.push(routes.dashboardSubmitted(id));
+    } catch (error) {
+      console.warn("Submitting failed:", error);
+      setSubmitError("Couldn't reach the server. Nothing was submitted; please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   // "Save draft" and Ctrl/⌘+S: announce the result for screen readers.
   const [manualSaveAt, setManualSaveAt] = useState<number | null>(null);
@@ -357,8 +417,14 @@ export function ArticleEditor({
       <div className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6">
           <h1 className="m-0 font-sans text-[15px] font-normal text-muted">
-            {initial.id ? "Edit post" : "Create post"}
+            {isRevision ? "Edit published post" : initial.id ? "Edit post" : "Create post"}
           </h1>
+          <NextLink
+            href={routes.dashboard}
+            className="inline-flex min-h-11 items-center text-[15px] text-accent-text"
+          >
+            My articles
+          </NextLink>
           <div
             role="tablist"
             aria-label="Editor mode"
@@ -392,6 +458,13 @@ export function ArticleEditor({
           >
             Save draft
           </Button>
+          <Button onClick={() => void submit()} disabled={blocked || submitting}>
+            {submitting
+              ? "Submitting…"
+              : isRevision
+                ? "Submit edit for review"
+                : "Submit for review"}
+          </Button>
         </div>
       </div>
 
@@ -410,12 +483,20 @@ export function ArticleEditor({
                 saveNow();
               }}
             >
-              <CoverImage
-                url={coverUrl}
-                onChange={setCoverUrl}
-                uploadsEnabled={uploadsEnabled}
-                serverError={fieldError("coverUrl")}
-              />
+              {isRevision ? (
+                <p className="m-0 rounded-control bg-accent-soft px-4 py-3 text-sm leading-relaxed text-text">
+                  This article is published. Your changes are saved as an edit that goes to the
+                  reviewers; the published version stays up until they approve it. Only the title
+                  and text can be edited: the cover, topic and tags stay as they are.
+                </p>
+              ) : (
+                <CoverImage
+                  url={coverUrl}
+                  onChange={setCoverUrl}
+                  uploadsEnabled={uploadsEnabled}
+                  serverError={fieldError("coverUrl")}
+                />
+              )}
 
               <div className="flex flex-col gap-1.5">
                 <label htmlFor={titleId} className="text-[13px] font-semibold text-muted">
@@ -445,45 +526,47 @@ export function ArticleEditor({
                 ) : null}
               </div>
 
-              <div className="flex flex-wrap gap-4">
-                <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-1.5">
-                  <label htmlFor={topicId} className="text-[13px] font-semibold text-muted">
-                    Topic
-                  </label>
-                  <select
-                    id={topicId}
-                    value={topic ?? ""}
-                    onChange={(event) => setTopic(event.target.value || null)}
-                    aria-describedby={`${topicId}-hint`}
-                    aria-invalid={fieldError("topicId") ? true : undefined}
-                    className={cn(controlClasses, "h-11 px-3")}
-                  >
-                    <option value="">No topic, just a post</option>
-                    {topics.map((group) => (
-                      <optgroup key={group.track} label={group.track}>
-                        {group.topics.map((option) => (
-                          <option key={option.id} value={option.id}>
-                            {group.track} › {option.title}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                  <p id={`${topicId}-hint`} className="m-0 text-[13px] text-muted">
-                    {fieldError("topicId") ??
-                      "Picking a topic lets admins feature your article for it."}
-                  </p>
+              {isRevision ? null : (
+                <div className="flex flex-wrap gap-4">
+                  <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-1.5">
+                    <label htmlFor={topicId} className="text-[13px] font-semibold text-muted">
+                      Topic
+                    </label>
+                    <select
+                      id={topicId}
+                      value={topic ?? ""}
+                      onChange={(event) => setTopic(event.target.value || null)}
+                      aria-describedby={`${topicId}-hint`}
+                      aria-invalid={fieldError("topicId") ? true : undefined}
+                      className={cn(controlClasses, "h-11 px-3")}
+                    >
+                      <option value="">No topic, just a post</option>
+                      {topics.map((group) => (
+                        <optgroup key={group.id} label={group.track}>
+                          {group.topics.map((option) => (
+                            <option key={option.id} value={option.id}>
+                              {group.track} › {option.title}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                    <p id={`${topicId}-hint`} className="m-0 text-[13px] text-muted">
+                      {fieldError("topicId") ??
+                        "Picking a topic lets admins feature your article for it."}
+                    </p>
+                  </div>
+                  <div className="min-w-0 flex-[1_1_260px]">
+                    <TagInput
+                      id={tagsId}
+                      value={tagText}
+                      onChange={setTagText}
+                      options={tags}
+                      serverError={fieldError("tags")}
+                    />
+                  </div>
                 </div>
-                <div className="min-w-0 flex-[1_1_260px]">
-                  <TagInput
-                    id={tagsId}
-                    value={tagText}
-                    onChange={setTagText}
-                    options={tags}
-                    serverError={fieldError("tags")}
-                  />
-                </div>
-              </div>
+              )}
 
               <div className="overflow-hidden rounded-xl border border-border">
                 <MarkdownToolbar
@@ -604,7 +687,11 @@ export function ArticleEditor({
             </h2>
             <p className="m-0 flex flex-wrap items-center gap-2 text-[15px]">
               <span aria-hidden="true" className="size-2.5 rounded-full bg-muted" />
-              <strong>{STATUS_LABELS[initial.status]}</strong>
+              <strong>
+                {isRevision
+                  ? REVISION_STATUS_LABELS[initial.revision?.status ?? "DRAFT"]
+                  : STATUS_LABELS[initial.status]}
+              </strong>
               <span className="text-muted">· {saveText}</span>
             </p>
             {autosave.problem ? (
@@ -615,9 +702,20 @@ export function ArticleEditor({
                 {autosave.problem.message}
               </p>
             ) : null}
+            {submitError ? (
+              <p
+                role="alert"
+                className="m-0 text-[13px] leading-normal font-medium text-accent-text"
+              >
+                {submitError}
+              </p>
+            ) : null}
             <p className="sr-only" aria-live="polite">
               {announce}
             </p>
+            {initial.latestNote && initial.latestNote.decision === "CHANGES_REQUESTED" ? (
+              <ReviewerNote note={initial.latestNote} />
+            ) : null}
           </section>
 
           <section

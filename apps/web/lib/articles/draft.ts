@@ -1,4 +1,4 @@
-import type { ArticleStatus } from "@needcode/db/enums";
+import type { ArticleStatus, ReviewDecision, RevisionStatus } from "@needcode/db/enums";
 
 // Rules for article drafts, shared by the editor (instant feedback) and the server (the real
 // check). Plain module: safe in client components. See docs/editor.md.
@@ -156,7 +156,7 @@ export function hasContent(fields: DraftFields): boolean {
   );
 }
 
-export type TopicGroup = { track: string; topics: { id: string; title: string }[] };
+export type TopicGroup = { id: string; track: string; topics: { id: string; title: string }[] };
 export type TagOption = { slug: string; name: string };
 
 /** The tags typed in the editor that can be saved: existing ones, at most `MAX_TAGS`. */
@@ -165,3 +165,46 @@ export function savableTags(value: string, known: ReadonlySet<string>): string[]
     .filter((tag) => known.has(tag))
     .slice(0, MAX_TAGS);
 }
+
+/** The shortest title and body that can be sent for review. Drafts can be anything. */
+export const SUBMIT_MIN_TITLE_LENGTH = 5;
+export const SUBMIT_MIN_BODY_LENGTH = 200;
+
+/**
+ * Why this can't be sent for review yet, or null if it can. The server checks the saved
+ * article; the editor checks first so the writer gets the message without a round trip.
+ */
+export function submissionProblem(
+  fields: Pick<DraftFields, "title" | "bodyMarkdown">,
+): string | null {
+  if (fields.title.trim().length < SUBMIT_MIN_TITLE_LENGTH) {
+    return "Give your article a title before submitting it.";
+  }
+  if (fields.bodyMarkdown.trim().length < SUBMIT_MIN_BODY_LENGTH) {
+    return `Write a little more before submitting: at least ${SUBMIT_MIN_BODY_LENGTH} characters.`;
+  }
+  return null;
+}
+
+/** What the writer sees for a revision (an edit to a published article). */
+export const REVISION_STATUS_LABELS: Record<RevisionStatus, string> = {
+  DRAFT: "Edit in progress",
+  PENDING: "Edit in review",
+  CHANGES_REQUESTED: "Changes requested on your edit",
+  APPROVED: "Edit approved",
+  REJECTED: "Edit rejected",
+};
+
+/** A reviewer's decision and note, as the author sees it. Reviewers stay anonymous. */
+export type ReviewNoteView = {
+  decision: ReviewDecision;
+  note: string | null;
+  /** ISO timestamp. */
+  createdAt: string;
+};
+
+export const DECISION_LABELS: Record<ReviewDecision, string> = {
+  APPROVED: "Approved",
+  CHANGES_REQUESTED: "Changes requested",
+  REJECTED: "Rejected",
+};

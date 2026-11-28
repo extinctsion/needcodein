@@ -4,6 +4,7 @@ import { getDb } from "@needcode/db";
 import { renderMarkdown } from "@needcode/markdown";
 import { BODY_MAX_LENGTH } from "@/lib/articles/draft";
 import { saveDraft, type SaveDraftResult } from "@/lib/articles/drafts";
+import { saveRevision, submitForReview, type SubmitResult } from "@/lib/articles/review-flow";
 import { articleRenderOptions } from "@/lib/articles/render";
 import { protectAction } from "@/lib/auth/roles";
 import { requireOnboardedUser } from "@/lib/auth/server";
@@ -45,6 +46,60 @@ export async function saveDraftAction(input: {
       id,
       expectedUpdatedAt,
       fields: input?.fields,
+    });
+  });
+  return result.ok ? result.data : SIGNED_OUT;
+}
+
+/** Saves the signed-in user's edit to one of their published articles, as a revision. */
+export async function saveRevisionAction(input: {
+  id: string | null;
+  expectedUpdatedAt: string | null;
+  fields: unknown;
+}): Promise<SaveDraftActionResult> {
+  const result = await protectAction(async (): Promise<SaveDraftActionResult> => {
+    const user = await requireOnboardedUser();
+    const limit = await checkRateLimit("draftSave", { userId: user.id });
+    if (!limit.ok) {
+      return { ok: false, problem: "rate_limited", message: retryMessage(limit.retryAfterSeconds) };
+    }
+    if (typeof input?.id !== "string") {
+      return { ok: false, problem: "not_found", message: "This article doesn't exist." };
+    }
+    return saveRevision({ db: getDb() }, user.id, {
+      articleId: input.id,
+      expectedUpdatedAt:
+        typeof input.expectedUpdatedAt === "string" ? input.expectedUpdatedAt : null,
+      fields: input.fields,
+    });
+  });
+  return result.ok ? result.data : SIGNED_OUT;
+}
+
+export type SubmitActionResult =
+  SubmitResult | { ok: false; problem: "rate_limited" | "signed_out"; message: string };
+
+/**
+ * Sends the signed-in user's article, or their edit to a published one, for review. The
+ * editor saves first and passes the version it saved, so exactly that version is submitted.
+ */
+export async function submitAction(input: {
+  id: string;
+  expectedUpdatedAt: string | null;
+}): Promise<SubmitActionResult> {
+  const result = await protectAction(async (): Promise<SubmitActionResult> => {
+    const user = await requireOnboardedUser();
+    if (typeof input?.id !== "string") {
+      return { ok: false, problem: "not_found", message: "This article doesn't exist." };
+    }
+    const limit = await checkRateLimit("submit", { userId: user.id });
+    if (!limit.ok) {
+      return { ok: false, problem: "rate_limited", message: retryMessage(limit.retryAfterSeconds) };
+    }
+    return submitForReview({ db: getDb() }, user, {
+      id: input.id,
+      expectedUpdatedAt:
+        typeof input.expectedUpdatedAt === "string" ? input.expectedUpdatedAt : null,
     });
   });
   return result.ok ? result.data : SIGNED_OUT;

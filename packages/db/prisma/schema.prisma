@@ -41,6 +41,8 @@ enum ArticleStatus {
 }
 
 enum RevisionStatus {
+  /// Being written: autosaved by the editor, not yet sent for review.
+  DRAFT
   PENDING
   CHANGES_REQUESTED
   APPROVED
@@ -239,15 +241,19 @@ model Article {
   @@index([searchVector], type: Gin)
 }
 
-/// A pending edit to a published article. The live article is unchanged until
-/// a reviewer approves the revision.
+/// An edit to a published article. The live article is unchanged until a reviewer
+/// approves the revision. An article has at most one open revision (DRAFT, PENDING or
+/// CHANGES_REQUESTED): a partial unique index in SQL, see the revision_drafts migration.
 model ArticleRevision {
   id           String         @id @default(cuid())
   articleId    String
   title        String
   bodyMarkdown String
-  status       RevisionStatus @default(PENDING)
+  status       RevisionStatus @default(DRAFT)
   createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @default(now()) @updatedAt
+  /// When the author last sent it for review.
+  submittedAt  DateTime?
   reviewedAt   DateTime?
 
   article     Article      @relation(fields: [articleId], references: [id], onDelete: Cascade)

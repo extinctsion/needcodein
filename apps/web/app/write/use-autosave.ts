@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { hasContent, type DraftField, type DraftFields } from "@/lib/articles/draft";
-import { saveDraftAction } from "./actions";
+import type { saveDraftAction } from "./actions";
 
 /** Save this long after the last change. */
 export const AUTOSAVE_DELAY_MS = 1500;
@@ -22,6 +22,8 @@ type Options = {
   initialUpdatedAt: string | null;
   /** Called once, when a new draft is first saved and gets its id. */
   onCreated: (id: string) => void;
+  /** The server action that saves: `saveDraftAction`, or `saveRevisionAction` for a published article. */
+  saveAction: typeof saveDraftAction;
 };
 
 /**
@@ -30,7 +32,13 @@ type Options = {
  * silently overwrite each other. Also saves when the tab is hidden, and warns before leaving
  * with unsaved changes. See docs/editor.md.
  */
-export function useAutosave({ fields, initialId, initialUpdatedAt, onCreated }: Options) {
+export function useAutosave({
+  fields,
+  initialId,
+  initialUpdatedAt,
+  onCreated,
+  saveAction,
+}: Options) {
   const [savedJson, setSavedJson] = useState(() => JSON.stringify(fields));
   const [savedAt, setSavedAt] = useState<Date | null>(() =>
     initialUpdatedAt ? new Date(initialUpdatedAt) : null,
@@ -49,11 +57,15 @@ export function useAutosave({ fields, initialId, initialUpdatedAt, onCreated }: 
   const blocked = useRef(false);
   const retries = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Settles when the save in flight finishes. */
+  const running = useRef<Promise<void> | null>(null);
   const onCreatedRef = useRef(onCreated);
+  const saveActionRef = useRef(saveAction);
 
   useEffect(() => {
     latest.current = { fields, json };
     onCreatedRef.current = onCreated;
+    saveActionRef.current = saveAction;
   });
 
   const save = useCallback(() => {
@@ -71,10 +83,14 @@ export function useAutosave({ fields, initialId, initialUpdatedAt, onCreated }: 
       if (!saved.current.id && !hasContent(snapshot.fields)) return;
 
       inFlight.current = true;
+      let finished = () => {};
+      running.current = new Promise((resolve) => {
+        finished = resolve;
+      });
       setSaving(true);
       let retryIn: number | null = null;
       try {
-        const result = await saveDraftAction({
+        const result = await saveActionRef.current({
           id: saved.current.id,
           expectedUpdatedAt: saved.current.updatedAt,
           fields: snapshot.fields,
@@ -110,6 +126,8 @@ export function useAutosave({ fields, initialId, initialUpdatedAt, onCreated }: 
         });
       } finally {
         inFlight.current = false;
+        running.current = null;
+        finished();
         setSaving(false);
       }
 
@@ -154,5 +172,31 @@ export function useAutosave({ fields, initialId, initialUpdatedAt, onCreated }: 
     [],
   );
 
-  return { dirty, saving, savedAt, problem, saveNow: save };
+  /**
+   * Saves now and waits until everything typed so far is saved. True when it is; false when
+   * saving failed or autosave has stopped (the problem says why).
+   */
+  const flush = useCallback(async (): Promise<boolean> => {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      while (running.current) await running.current;
+      if (blocked.current) return false;
+      if (latest.current.json === saved.current.json) return true;
+      await save();
+    }
+    return !blocked.current && latest.current.json === saved.current.json;
+  }, [save]);
+
+  /** The saved article's id and version, for submitting exactly what was saved. */
+  const version = useCallback(
+    () => ({ id: saved.current.id, updatedAt: saved.current.updatedAt }),
+    [],
+  );
+
+  /** Stops autosaving (after the work was submitted). */
+  const stop = useCallback(() => {
+    blocked.current = true;
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  return { dirty, saving, savedAt, problem, saveNow: save, flush, version, stop };
 }

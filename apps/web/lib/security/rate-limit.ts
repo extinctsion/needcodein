@@ -31,6 +31,8 @@ export const RATE_LIMITS = {
   upload: { limit: 30, windowSeconds: 60 * 60 },
   /** Editor autosave and "Save draft". Autosave runs at most every couple of seconds. Per user. */
   draftSave: { limit: 120, windowSeconds: 60 },
+  /** Sending an article or an edit for review. Per user. */
+  submit: { limit: 20, windowSeconds: 60 * 60 },
   /** Rendering the editor preview. Per user. */
   preview: { limit: 60, windowSeconds: 60 },
 } as const satisfies Record<string, RateLimitRule>;

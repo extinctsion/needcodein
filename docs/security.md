@@ -81,6 +81,7 @@ Policies, in [`lib/security/rate-limit.ts`](../apps/web/lib/security/rate-limit.
 | `report` | 10 / hour | user | reports (#25) |
 | `upload` | 30 / hour | user | `POST /api/uploads` ([`media.md`](media.md)) |
 | `draftSave` | 120 / min | user | editor autosave and "Save draft" ([`editor.md`](editor.md)) |
+| `submit` | 20 / hour | user | submitting for review ([`articles.md`](articles.md)) |
 | `preview` | 60 / min | user | editor preview ([`editor.md`](editor.md)) |
 
 Using it:

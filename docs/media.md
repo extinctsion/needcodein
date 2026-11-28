@@ -74,7 +74,9 @@ Confirmed uploads that end up unused (an image removed from a draft) are kept fo
 
 ## Setting up R2
 
-1. Create a bucket, e.g. `needcode-media`. Use a separate one for previews.
+R2 is only needed where people upload images: production (needcode.in). Deploy previews and local development can run without it; uploads then answer 503 and the editor says uploads aren't set up.
+
+1. Create a bucket, e.g. `needcode-media`. If you later want uploads on previews too, give them a separate bucket.
 2. Connect a custom domain (`media.needcode.in`) for public reads. Don't enable the `r2.dev` URL.
 3. Create an **R2 API token** with *Object Read & Write* on that bucket only. Its access key ID and secret go into `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`.
 4. Add a **CORS policy** to the bucket so browsers may PUT to it:
