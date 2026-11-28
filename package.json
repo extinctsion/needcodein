@@ -15,7 +15,9 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "db:validate": "pnpm -r --if-present prisma:validate",
+    "db:generate": "pnpm -r --if-present prisma:generate"
   },
   "devDependencies": {
     "prettier": "3.10.1"
