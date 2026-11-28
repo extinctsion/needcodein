@@ -62,6 +62,10 @@ jobs:
       - name: Check the @needcode/db package
         run: pnpm --filter @needcode/db pack:check
 
+      # Same for @needcode/markdown, and checks the bundle renders exactly what the source does.
+      - name: Check the @needcode/markdown package
+        run: pnpm --filter @needcode/markdown pack:check
+
   database:
     name: Migrations, seed and database tests
     runs-on: ubuntu-latest

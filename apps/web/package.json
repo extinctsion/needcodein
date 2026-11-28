@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@needcode/db": "workspace:*",
+    "@needcode/markdown": "workspace:*",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
