@@ -32,6 +32,7 @@ export const DASHBOARD_LIMIT = 100;
 export type DashboardArticle = {
   id: string;
   title: string;
+  slug: string;
   status: ArticleStatus;
   topic: { title: string; track: string } | null;
   createdAt: string;
@@ -69,6 +70,7 @@ export async function loadDashboard(
       select: {
         id: true,
         title: true,
+        slug: true,
         status: true,
         createdAt: true,
         updatedAt: true,
@@ -127,6 +129,7 @@ export async function loadDashboard(
     return {
       id: row.id,
       title: row.title,
+      slug: row.slug,
       status: row.status,
       topic: row.topic ? { title: row.topic.title, track: row.topic.track.title } : null,
       createdAt: row.createdAt.toISOString(),

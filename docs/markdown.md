@@ -17,7 +17,7 @@ const { html, headings, readingMinutes, hasMermaid } = await renderMarkdown(arti
 
 | Field | What it is |
 | --- | --- |
-| `html` | Sanitized HTML. Store it as `Article.bodyHtml` when an article is published or a revision approved. |
+| `html` | Sanitized HTML. The admin app stores it as `Article.bodyHtml` when an article is published or a revision approved; the public article page renders inside its cache instead ([`article-page.md`](article-page.md)). |
 | `headings` | `{ depth, id, text }` for every heading, in order, for the table of contents. |
 | `readingMinutes` | Words in the rendered text at 230 a minute, code at half weight, at least 1. Store it as `Article.readingMinutes`. |
 | `hasMermaid` | Whether the page has diagrams to draw in the browser. |

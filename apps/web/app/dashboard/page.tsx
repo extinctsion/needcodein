@@ -123,7 +123,7 @@ async function MyArticles({
         <ul className="m-0 flex list-none flex-col gap-4 p-0">
           {articles.map((article) => (
             <li key={article.id}>
-              <ArticleRow article={article} />
+              <ArticleRow article={article} username={user.username} />
             </li>
           ))}
         </ul>
@@ -152,7 +152,7 @@ function actionLabel(article: DashboardArticle): string {
   }
 }
 
-function ArticleRow({ article }: { article: DashboardArticle }) {
+function ArticleRow({ article, username }: { article: DashboardArticle; username: string }) {
   const needsAction =
     article.status === "CHANGES_REQUESTED" || article.revision?.status === "CHANGES_REQUESTED";
   const dates = [
@@ -204,6 +204,15 @@ function ArticleRow({ article }: { article: DashboardArticle }) {
         >
           {actionLabel(article)}
         </NextLink>
+        {article.status === "PUBLISHED" ? (
+          <NextLink
+            href={routes.article(username, article.slug)}
+            aria-label={`View live: ${article.title || "Untitled"}`}
+            className="inline-flex min-h-11 items-center text-accent-text"
+          >
+            View live
+          </NextLink>
+        ) : null}
         {article.notes.length > 0 ? (
           <details className="text-sm">
             <summary className="inline-flex min-h-11 cursor-pointer items-center text-muted">
