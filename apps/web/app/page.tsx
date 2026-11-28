@@ -1,19 +1,24 @@
+import { AwardIcon } from "@/components/icons";
+import { BadgePill, ButtonLink, Card, Link } from "@/components/ui";
+import { GITHUB_URL } from "@/lib/routes";
+
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-4 px-4 py-24 sm:px-6">
-      <h1 className="text-4xl font-semibold tracking-tight">needcode</h1>
-      <p className="text-lg">
-        An open-source community for system design and DSA articles. The site is being built in the
-        open.
-      </p>
-      <p>
-        <a
-          className="underline underline-offset-4"
-          href="https://github.com/extinctsion/needcodein"
-        >
-          Follow along on GitHub
-        </a>
-      </p>
+    <main className="mx-auto flex w-full max-w-page flex-1 flex-col px-4 py-12 sm:px-6 sm:py-20">
+      <Card size="lg" padded={false} className="max-w-3xl">
+        <div className="flex flex-col gap-4 p-6 sm:p-8">
+          <BadgePill icon={<AwardIcon size={14} />}>Being built in the open</BadgePill>
+          <h1 className="text-4xl leading-tight tracking-[-0.01em] sm:text-[46px]">needcode</h1>
+          <p className="text-lg leading-relaxed text-muted">
+            An open-source community for system design and DSA articles. Read one curated article
+            per topic, follow learning tracks, and write your own approach.
+          </p>
+          <div className="flex flex-wrap items-center gap-4 pt-2">
+            <ButtonLink href={GITHUB_URL}>Follow along on GitHub</ButtonLink>
+            <Link href={`${GITHUB_URL}/issues/49`}>See the roadmap</Link>
+          </div>
+        </div>
+      </Card>
     </main>
   );
 }

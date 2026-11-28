@@ -1,0 +1,49 @@
+# UI foundations
+
+How the design in [`design/`](design/README.md) is wired into `apps/web`. Build new pages from these pieces rather than raw colours or one-off styles.
+
+## Tokens
+
+Colours are CSS variables in [`app/globals.css`](../apps/web/app/globals.css), exposed to Tailwind as utilities. Use the token, never a hex value, so both themes work:
+
+| Utility | Use |
+| --- | --- |
+| `bg-bg` | Page background (Ivory / Charcoal) |
+| `bg-surface` | Cards, header, footer |
+| `bg-sunk` | Chips, code, wells |
+| `border-border` | Borders and dividers |
+| `text-text`, `text-muted` | Primary and secondary text |
+| `bg-accent`, `text-on-accent`, `hover:bg-accent-hover` | Primary buttons, the mark tile |
+| `text-accent-text` | Links and highlights |
+| `bg-accent-soft` | Featured banner, accent pills |
+| `bg-inverse`, `text-on-inverse` | Selected filter chip |
+
+Also: `font-sans` (Inter), `font-serif` (Source Serif 4; headings use it by default), `font-mono` (JetBrains Mono), `rounded-control` (10px), `rounded-card` (14px), `rounded-card-lg` (16px) and `max-w-page` (1200px).
+
+`lib/tokens.test.ts` checks that every text/background pair the components use is at least 4.5:1 in both themes, and that the two copies of the dark tokens match. Add a pair there when you introduce one.
+
+## Theme
+
+- With no choice saved, the site follows the system setting through `prefers-color-scheme` (works without JavaScript).
+- The footer's theme switch saves `light` or `dark` in the `theme` cookie (choosing **System** deletes it) and sets `data-theme` on `<html>`.
+- A small inline script in `<head>` (`themeScript` in `lib/theme.ts`) reads the cookie and sets `data-theme` before first paint, so there is no flash. The server never reads the cookie: doing so in the root layout would make every page dynamic.
+- Once sign-in lands, the user's `themePreference` will set the same cookie.
+- When the Content Security Policy lands (#13), allow the inline script by hash or nonce.
+
+## Components
+
+From `@/components/ui`:
+
+| Component | Notes |
+| --- | --- |
+| `Button`, `ButtonLink` | `primary`, `secondary`, `ghost`; `size="icon"` for 44×44 icon buttons. Use `ButtonLink` for navigation and `Button` for actions. |
+| `Link` | next/link with `tone` `accent` (running text), `plain` or `muted`. |
+| `Input`, `Textarea`, `Select` | Always take a `label` (`hideLabel` keeps it for screen readers only), plus optional `hint` and `error`, wired to `aria-describedby` and `aria-invalid`. |
+| `TagChip`, `TagChipButton`, `Tag` | Filter pills (link or toggle button) and small `#tag` links. |
+| `Card` | Bordered surface; `as="article"`, `size="lg"`, `padded={false}` for full-bleed covers. |
+| `Avatar` | Image or initials; decorative, so label the link around it. |
+| `BadgePill` | Small `accent` or `neutral` label, e.g. "Featured for this topic". |
+
+Layout pieces: `SiteHeader` (takes the signed-in `user` and unread count; shows "Sign in" when signed out), `SiteFooter`, `ThemeToggle`, `LogoMark`, `Wordmark`, and line icons in `components/icons.tsx`. Public URLs live in `lib/routes.ts`.
+
+Every interactive element is at least 44px tall, has a visible focus ring, and is a real `<button>` or `<a>`.
