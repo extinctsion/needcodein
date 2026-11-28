@@ -4,6 +4,9 @@ All notable changes to `@needcode/db`. Versions follow the rules in [`docs/db-pa
 
 ## Unreleased
 
+- `RateLimit` model (migration `20261128150000_rate_limit`): fixed-window request counters.
+- `consumeRateLimit()` and `pruneRateLimits()`: atomic, Postgres-backed rate limiting, usable from both apps.
+
 ## 0.1.0 - 2026-11-28
 
 First published version.

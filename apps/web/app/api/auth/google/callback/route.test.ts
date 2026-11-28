@@ -66,6 +66,16 @@ vi.mock("@needcode/db", () => ({
   }),
 }));
 
+// Rate limiting is tested in lib/security; here it only needs to say yes or no.
+const limiter = vi.hoisted(() => ({ ok: true }));
+vi.mock("@/lib/security/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/security/rate-limit")>();
+  return {
+    ...actual,
+    rateLimitRequest: async () => (limiter.ok ? null : actual.tooManyRequests(120, "html")),
+  };
+});
+
 const { GET } = await import("./route");
 
 const CLIENT_ID = "test-client.apps.googleusercontent.com";
@@ -94,6 +104,7 @@ beforeAll(async () => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  limiter.ok = true;
   db.users.length = 0;
   db.sessions.clear();
 });
@@ -248,6 +259,15 @@ describe("GET /api/auth/google/callback", () => {
     fakeGoogle(await idToken());
     const response = await callback(`state=${STATE}&code=abc`);
     expect(response.headers.get("location")).toBe("http://localhost:3000/sign-in?error=banned");
+    expect(db.sessions.size).toBe(0);
+  });
+  it("answers 429 with Retry-After when rate limited, before calling Google", async () => {
+    limiter.ok = false;
+    const fetchMock = fakeGoogle(await idToken());
+    const response = await callback(`state=${STATE}&code=abc`);
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("120");
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(db.sessions.size).toBe(0);
   });
 });

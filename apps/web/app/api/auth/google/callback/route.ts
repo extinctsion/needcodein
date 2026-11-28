@@ -7,6 +7,7 @@ import { redirectWithNewSession } from "@/lib/auth/start-session";
 import { safeEqual } from "@/lib/auth/tokens";
 import { upsertGoogleUser } from "@/lib/auth/users";
 import { onboardingPath, routes } from "@/lib/routes";
+import { rateLimitRequest } from "@/lib/security/rate-limit";
 
 type SignInError = "cancelled" | "expired" | "failed" | "banned" | "email_conflict" | "unavailable";
 
@@ -28,6 +29,10 @@ function fail(request: NextRequest, error: SignInError) {
 
 /** Google redirects here after the user picks an account. */
 export async function GET(request: NextRequest) {
+  // Before any call to Google. The OAuth cookie is left alone, so a retry within it can still work.
+  const limited = await rateLimitRequest(request, "auth", { format: "html" });
+  if (limited) return limited;
+
   const params = request.nextUrl.searchParams;
   if (params.get("error")) return fail(request, "cancelled");
 

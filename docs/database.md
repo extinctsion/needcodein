@@ -91,6 +91,7 @@ Featuring an article and awarding its badge must happen **in one transaction**. 
 | `AuditLog` | Written by the admin app: `actorId`, `action`, `targetType`, `targetId`, `before`/`after` JSON. |
 | `MediaAsset` | An image in R2: `ownerId`, `r2Key` (unique), `mime`, `bytes`, `width`, `height`. |
 | `Redirect` | `fromPath` (unique) → `toPath`, for changed topic slugs and old analyzer URLs. |
+| `RateLimit` | Fixed-window counters: `key` (`<policy>:user:<id>` or `<policy>:ip:<hmac>`), `count`, `windowStart`. Written only through `consumeRateLimit()`; old rows are pruned by the app. See [`security.md`](security.md#rate-limiting). |
 
 ## Diagram
 

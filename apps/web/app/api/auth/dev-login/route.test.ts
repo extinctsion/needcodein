@@ -27,6 +27,16 @@ vi.mock("@needcode/db", () => ({
   }),
 }));
 
+// Rate limiting is tested in lib/security; here it only needs to say yes or no.
+const limiter = vi.hoisted(() => ({ ok: true }));
+vi.mock("@/lib/security/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/security/rate-limit")>();
+  return {
+    ...actual,
+    rateLimitRequest: async () => (limiter.ok ? null : actual.tooManyRequests(120, "html")),
+  };
+});
+
 const { POST } = await import("./route");
 
 function login(
@@ -44,6 +54,7 @@ function login(
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  limiter.ok = true;
 });
 
 beforeEach(() => {
@@ -86,6 +97,15 @@ describe("POST /api/auth/dev-login", () => {
       expect(response.headers.get("location")).toBe("http://localhost:3000/write");
       const token = response.cookies.get(sessionCookieName())?.value;
       expect(db.sessions.get(sha256Hex(token!))).toMatchObject({ userId: "u1" });
+    });
+
+    it("answers 429 with Retry-After when rate limited", async () => {
+      enable();
+      limiter.ok = false;
+      const response = await login("riya");
+      expect(response.status).toBe(429);
+      expect(response.headers.get("retry-after")).toBe("120");
+      expect(db.sessions.size).toBe(0);
     });
 
     it("refuses cross-site requests", async () => {

@@ -5,6 +5,7 @@ import { isDevLoginEnabled } from "@/lib/auth/dev-login";
 import { isSameOriginRequest } from "@/lib/auth/request";
 import { redirectWithNewSession } from "@/lib/auth/start-session";
 import { routes } from "@/lib/routes";
+import { rateLimitRequest } from "@/lib/security/rate-limit";
 
 /**
  * Local development only: sign in as a seeded user by username, without Google.
@@ -19,6 +20,8 @@ export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) {
     return new NextResponse("Cross-site request refused", { status: 403 });
   }
+  const limited = await rateLimitRequest(request, "auth", { format: "html" });
+  if (limited) return limited;
 
   const form = await request.formData().catch(() => null);
   const username = String(form?.get("username") ?? "")
