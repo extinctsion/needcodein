@@ -47,3 +47,10 @@ From `@/components/ui`:
 Layout pieces: `SiteHeader` (takes the signed-in `user` and unread count; shows "Sign in" when signed out), `SiteFooter`, `ThemeToggle`, `LogoMark`, `Wordmark`, and line icons in `components/icons.tsx`. Public URLs live in `lib/routes.ts`.
 
 Every interactive element is at least 44px tall, has a visible focus ring, and is a real `<button>` or `<a>`.
+
+## Brand assets and metadata
+
+- The brand pack from [`design/brand/`](design/brand/README.md) is copied into `apps/web/public/` (logos, wordmarks, favicons, app icons, `site.webmanifest`, `og-image.png`). Edit the source in `docs/design/brand` and copy it over, so both stay the same.
+- The root layout sets `icons`, `manifest`, `openGraph` and `twitter` metadata. Shared values (site name, description, Open Graph image size) live in `lib/site.ts`.
+- `metadataBase` comes from `siteUrl()` in `lib/site.ts`, so Open Graph image URLs are absolute. It uses `APP_URL` if set; otherwise, on Netlify, the deploy's own URL (`DEPLOY_PRIME_URL`) on previews and branch deploys and the site's main URL (`URL`, today `https://needcodein.netlify.app`) in production; otherwise `http://localhost:3000`.
+- `lib/site.test.ts` checks that the files exist and that PNG sizes match what the metadata and manifest declare.
