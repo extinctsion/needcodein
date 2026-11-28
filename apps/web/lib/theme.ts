@@ -12,6 +12,8 @@ export const THEMES = ["system", "light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
 
 export const THEME_COOKIE = "theme";
+/** Fired on `window` when the reader picks a theme (see components/theme-toggle.tsx). */
+export const THEME_CHANGE_EVENT = "needcode:themechange";
 /** One year, in seconds. */
 export const THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 

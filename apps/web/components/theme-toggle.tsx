@@ -3,9 +3,13 @@
 import { useLayoutEffect, useSyncExternalStore, type ComponentType } from "react";
 import { MonitorIcon, MoonIcon, SunIcon } from "@/components/icons";
 import { cn } from "@/lib/cn";
-import { applyTheme, parseThemeCookie, serializeThemeCookie, type Theme } from "@/lib/theme";
-
-const CHANGE_EVENT = "needcode:themechange";
+import {
+  THEME_CHANGE_EVENT as CHANGE_EVENT,
+  applyTheme,
+  parseThemeCookie,
+  serializeThemeCookie,
+  type Theme,
+} from "@/lib/theme";
 
 function subscribe(onChange: () => void) {
   window.addEventListener(CHANGE_EVENT, onChange);

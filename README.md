@@ -40,6 +40,7 @@ Every pull request (forks included) and every push to `main` runs [`.github/work
 ```
 apps/web/      needcode.in (Next.js App Router)
 packages/db/   Prisma schema and client (@needcode/db), see docs/db-package.md
+packages/markdown/  Markdown renderer shared with the admin app (@needcode/markdown), see docs/markdown.md
 docs/          PRD, designs, UI foundations (docs/ui.md) and contracts
 ```
 

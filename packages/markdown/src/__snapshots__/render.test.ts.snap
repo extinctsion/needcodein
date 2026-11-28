@@ -1,0 +1,64 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`output > matches the reference rendering 1`] = `
+{
+  "hasMermaid": true,
+  "headings": [
+    {
+      "depth": 2,
+      "id": "design-twitter",
+      "text": "Design Twitter",
+    },
+  ],
+  "html": "<h2 id="design-twitter">Design Twitter<a class="heading-anchor" href="#design-twitter" aria-label="Link to “Design Twitter”">#</a></h2>
+<p>Reads outnumber writes <strong>100 to 1</strong>.</p>
+<div class="callout callout-tip" role="note"><p class="callout-title"><strong>Interview tip</strong></p>
+<p>Mention the celebrity problem.</p>
+</div>
+<pre style="--shiki-light:#e1e4e8;--shiki-dark:#adbac7;--shiki-light-bg:#24292e;--shiki-dark-bg:#22272e" tabindex="0" class="code-block shiki shiki-themes github-dark github-dark-dimmed" data-language="python"><code><span class="line"><span>def</span><span> fan_out</span><span>(tweet_id, author_id):</span></span>
+<span class="line"><span>    for</span><span> follower </span><span>in</span><span> followers(author_id):</span></span>
+<span class="line"><span>        redis.lpush(</span><span>f</span><span>"timeline:</span><span>{</span><span>follower</span><span>}</span><span>"</span><span>, tweet_id)</span></span></code></pre>
+<div class="mermaid" data-mermaid="" role="img" aria-label="Diagram"><pre class="mermaid-source"><code>graph LR; Client-->LB-->Service</code></pre></div>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>a</th>
+<th>b</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>2</td>
+</tr>
+</tbody>
+</table></div>",
+  "readingMinutes": 1,
+}
+`;
+
+exports[`output > matches the reference rendering 2`] = `
+"<h2 id="design-twitter">Design Twitter<a class="heading-anchor" href="#design-twitter" aria-label="Link to “Design Twitter”">#</a></h2>
+<p>Reads outnumber writes <strong>100 to 1</strong>.</p>
+<div class="callout callout-tip" role="note"><p class="callout-title"><strong>Interview tip</strong></p>
+<p>Mention the celebrity problem.</p>
+</div>
+<pre style="--shiki-light:#e1e4e8;--shiki-dark:#adbac7;--shiki-light-bg:#24292e;--shiki-dark-bg:#22272e" tabindex="0" class="code-block shiki shiki-themes github-dark github-dark-dimmed" data-language="python"><code><span class="line"><span style="--shiki-light:#F97583;--shiki-dark:#F47067">def</span><span style="--shiki-light:#B392F0;--shiki-dark:#DCBDFB"> fan_out</span><span style="--shiki-light:#E1E4E8;--shiki-dark:#ADBAC7">(tweet_id, author_id):</span></span>
+<span class="line"><span style="--shiki-light:#F97583;--shiki-dark:#F47067">    for</span><span style="--shiki-light:#E1E4E8;--shiki-dark:#ADBAC7"> follower </span><span style="--shiki-light:#F97583;--shiki-dark:#F47067">in</span><span style="--shiki-light:#E1E4E8;--shiki-dark:#ADBAC7"> followers(author_id):</span></span>
+<span class="line"><span style="--shiki-light:#E1E4E8;--shiki-dark:#ADBAC7">        redis.lpush(</span><span style="--shiki-light:#F97583;--shiki-dark:#F47067">f</span><span style="--shiki-light:#9ECBFF;--shiki-dark:#96D0FF">"timeline:</span><span style="--shiki-light:#79B8FF;--shiki-dark:#F47067">{</span><span style="--shiki-light:#E1E4E8;--shiki-dark:#ADBAC7">follower</span><span style="--shiki-light:#79B8FF;--shiki-dark:#F47067">}</span><span style="--shiki-light:#9ECBFF;--shiki-dark:#96D0FF">"</span><span style="--shiki-light:#E1E4E8;--shiki-dark:#ADBAC7">, tweet_id)</span></span></code></pre>
+<div class="mermaid" data-mermaid="" role="img" aria-label="Diagram"><pre class="mermaid-source"><code>graph LR; Client-->LB-->Service</code></pre></div>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>a</th>
+<th>b</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>2</td>
+</tr>
+</tbody>
+</table></div>"
+`;

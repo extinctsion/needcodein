@@ -193,6 +193,7 @@ Rules enforced in the database where possible:
 needcodein/
 ├─ apps/web/            # needcode.in (Next.js)
 ├─ packages/db/         # Prisma schema, migrations, client → published as @needcode/db
+├─ packages/markdown/   # Markdown renderer for both apps → published as @needcode/markdown
 ├─ packages/config/     # shared tsconfig / eslint / tailwind preset (optional)
 ├─ docs/                # PRD, architecture, ADRs
 ├─ CLAUDE.md            # guide for AI and human contributors

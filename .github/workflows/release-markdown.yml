@@ -1,0 +1,77 @@
+name: Release @needcode/markdown
+
+# Publishes packages/markdown to GitHub Packages when a `markdown-v<version>` tag is pushed,
+# e.g. `markdown-v0.2.0`. See docs/markdown.md.
+on:
+  push:
+    tags: ["markdown-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-markdown
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish to GitHub Packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      # GitHub Packages only accepts the repo owner's scope, so the published copy is renamed.
+      # The workspace and every import keep using @needcode/markdown (pnpm alias, docs/markdown.md).
+      PUBLISHED_NAME: "@extinctsion/needcode-markdown"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          registry-url: https://npm.pkg.github.com
+          scope: "@extinctsion"
+
+      - name: Check the tag matches the package version
+        working-directory: packages/markdown
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "markdown-v$version" ]; then
+            echo "::error::Tag $TAG does not match packages/markdown/package.json version $version (expected markdown-v$version)."
+            exit 1
+          fi
+          if ! grep -q "^## $version " CHANGELOG.md; then
+            echo "::error::packages/markdown/CHANGELOG.md has no '## $version' section."
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck and test
+        run: |
+          pnpm --filter @needcode/markdown typecheck
+          pnpm --filter @needcode/markdown test
+
+      - name: Use the published package name
+        working-directory: packages/markdown
+        run: npm pkg set name="$PUBLISHED_NAME"
+
+      - name: Build and check the package
+        working-directory: packages/markdown
+        run: pnpm pack:check
+
+      - name: Publish
+        working-directory: packages/markdown
+        run: pnpm publish --no-git-checks
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

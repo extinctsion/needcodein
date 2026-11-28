@@ -1,0 +1,231 @@
+/*
+ * Rendered Markdown (`@needcode/markdown`), inside `.markdown-body`. Values from
+ * docs/design/html/article-*.html. Used by the article page and the editor preview, so they match.
+ */
+
+.markdown-body {
+  font-family: var(--font-serif);
+  font-size: 1.1875rem; /* 19px */
+  line-height: 1.7;
+  overflow-wrap: break-word;
+  color: var(--nc-text);
+}
+
+.markdown-body > * + * {
+  margin-top: 1rem;
+}
+
+.markdown-body :where(h2, h3, h4, h5, h6) {
+  margin-top: 2rem;
+  line-height: 1.25;
+  font-weight: 600;
+  scroll-margin-top: 5rem;
+}
+.markdown-body h2 {
+  font-size: 1.75rem; /* 28px */
+}
+.markdown-body h3 {
+  font-size: 1.375rem;
+}
+.markdown-body :where(h4, h5, h6) {
+  font-size: 1.1875rem;
+}
+
+/* The "#" link after each heading: visible on hover or keyboard focus. */
+.markdown-body .heading-anchor {
+  margin-left: 0.4em;
+  color: var(--nc-muted);
+  text-decoration: none;
+  font-weight: 400;
+  opacity: 0;
+}
+.markdown-body :where(h2, h3, h4, h5, h6):hover .heading-anchor,
+.markdown-body .heading-anchor:focus-visible {
+  opacity: 1;
+}
+
+.markdown-body a {
+  color: var(--nc-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.markdown-body a:hover {
+  color: var(--nc-accent-text-hover);
+}
+
+.markdown-body :where(ul, ol) {
+  padding-left: 1.5em;
+}
+.markdown-body ul {
+  list-style: disc;
+}
+.markdown-body ol {
+  list-style: decimal;
+}
+.markdown-body li + li {
+  margin-top: 0.25em;
+}
+.markdown-body .contains-task-list {
+  list-style: none;
+  padding-left: 0.25em;
+}
+.markdown-body .task-list-item input {
+  margin-right: 0.5em;
+  accent-color: var(--nc-accent);
+}
+
+.markdown-body blockquote {
+  padding-left: 1rem;
+  border-left: 3px solid var(--nc-border);
+  color: var(--nc-muted);
+}
+
+.markdown-body hr {
+  border: 0;
+  border-top: 1px solid var(--nc-border);
+  margin: 2rem 0;
+}
+
+.markdown-body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+/* Inline code */
+.markdown-body :not(pre) > code {
+  font-size: 0.85em;
+  padding: 0.15em 0.35em;
+  border-radius: 6px;
+  background: var(--nc-sunk);
+}
+
+.markdown-body kbd {
+  font-size: 0.8em;
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--nc-border);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--nc-surface);
+}
+
+.markdown-body mark {
+  background: var(--nc-accent-soft);
+  color: inherit;
+}
+
+/* Code blocks: dark in both themes (design). */
+.markdown-body pre {
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: var(--nc-code);
+  color: #ece9e1;
+  font-size: 0.875rem; /* 14px */
+  line-height: 1.6;
+  overflow-x: auto;
+  white-space: pre;
+}
+.markdown-body pre code {
+  font-family: var(--font-mono);
+}
+
+/* Shiki writes both themes' colours as variables; pick one per site theme. */
+.markdown-body pre.shiki span {
+  color: var(--shiki-light);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .markdown-body pre.shiki span {
+    color: var(--shiki-dark);
+  }
+}
+:root[data-theme="dark"] .markdown-body pre.shiki span {
+  color: var(--shiki-dark);
+}
+
+/* Callouts: `> [!TIP]` and friends. */
+.markdown-body .callout {
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--nc-accent-soft);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem; /* 15px */
+  line-height: 1.6;
+}
+.markdown-body .callout > * + * {
+  margin-top: 0.5rem;
+}
+.markdown-body .callout-title {
+  color: var(--nc-accent-text);
+}
+.markdown-body :where(.callout-warning, .callout-caution) {
+  border-left: 4px solid var(--nc-accent);
+}
+
+/* Tables scroll inside their own region. */
+.markdown-body .table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--nc-border);
+  border-radius: 12px;
+}
+.markdown-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+}
+.markdown-body :where(th, td) {
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--nc-border);
+}
+.markdown-body tr:last-child td {
+  border-bottom: 0;
+}
+.markdown-body th {
+  background: var(--nc-sunk);
+  font-weight: 600;
+}
+.markdown-body :where(th, td)[align="center"] {
+  text-align: center;
+}
+.markdown-body :where(th, td)[align="right"] {
+  text-align: right;
+}
+
+/* Mermaid: the source shows until the diagram is drawn (and if it can't be). */
+.markdown-body .mermaid {
+  padding: 20px;
+  border-radius: 12px;
+  border: 1px solid var(--nc-border);
+  background: var(--nc-sunk);
+  overflow-x: auto;
+  text-align: center;
+}
+.markdown-body .mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+.markdown-body .mermaid .mermaid-source {
+  text-align: left;
+}
+
+.markdown-body details {
+  padding: 12px 16px;
+  border: 1px solid var(--nc-border);
+  border-radius: 12px;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+}
+.markdown-body summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* Footnotes */
+.markdown-body .footnotes {
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--nc-border);
+  font-size: 0.9375rem;
+  color: var(--nc-muted);
+}
