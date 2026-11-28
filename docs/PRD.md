@@ -78,7 +78,7 @@ PUBLISHED ──admin──▶ ARCHIVED (hidden, never hard-deleted)
 - Sign in with **Google**, using our own OAuth 2.0 + PKCE code. No third-party auth library.
 - Database sessions: a random session ID in an `httpOnly`, `Secure`, `SameSite=Lax` cookie scoped to `needcode.in`. Sessions are stored in the `Session` table and can be revoked.
 - A user profile is created on first sign-in: name, avatar and email from Google, plus a unique username the user picks.
-- Roles: `USER`, `REVIEWER`, `ADMIN`. Only the admin app changes roles.
+- Roles: `USER`, `REVIEWER`, `ADMIN`. At launch, roles are set directly in the database (see `docs/` for the command). A role-management screen comes to the admin app in M2. Admins will be able to add and remove reviewers and make other admins.
 - Sign out and "sign out of all devices".
 
 ### 5.2 Home feed and search
@@ -137,7 +137,8 @@ PUBLISHED ──admin──▶ ARCHIVED (hidden, never hard-deleted)
 - SEO: per-page metadata, Open Graph images, `sitemap.xml`, `robots.txt`, canonical URLs, and Article structured data (JSON-LD).
 - Brand assets and favicons from the design (`public/`).
 - **301 redirects** from the old analyzer URLs to the home page or matching tracks.
-- Legal pages: Terms, Privacy, Code of Conduct, Content licence for articles (decision pending, §11).
+- Legal pages: Terms, Privacy, Code of Conduct.
+- **Article licence:** all published article text is licensed **CC BY-SA 4.0**. The editor states this before submit, and every article page shows it in the footer with the author's name. The site's code stays MIT.
 
 ## 6. Later milestones
 
@@ -153,7 +154,7 @@ The schema lives in this repo in `packages/db` and is published as **`@needcode/
 
 | Model | Key fields / notes |
 | --- | --- |
-| `User` | id, email (unique), googleSub (unique), username (unique), name, avatarUrl, bio, links, role, bannedAt, createdAt |
+| `User` | id, email (unique), googleSub (unique), username (unique), name, avatarUrl, bio, links, role, bannedAt, deletedAt, createdAt |
 | `Session` | id (hashed), userId, expiresAt, userAgent, ip, app (`WEB` or `ADMIN`) |
 | `Track` | id, slug, title, description, position |
 | `Topic` | id, trackId, slug, title, summary, position, featuredArticleId (nullable, unique), needsBetterArticle |
@@ -230,14 +231,20 @@ needcodein/
 | Performance | Article page LCP < 2.0 s on 4G; Lighthouse Performance ≥ 90 on article and home pages |
 | Accessibility | WCAG 2.2 AA; axe checks in CI on key pages |
 | Reliability | Graceful errors; no data loss on autosave |
-| Privacy | Store only what Google sign-in gives plus what users enter; account deletion removes personal data and anonymises content |
+| Privacy | Store only what Google sign-in gives plus what users enter. Deleting an account removes personal data; the user's articles (featured ones included) and comments stay up, credited to **"Deleted user"** |
 | SEO | Every published article indexed with canonical URL and structured data |
 
-## 11. Open questions
-1. **Content licence for articles:** CC BY-SA 4.0 (open and remixable) or "all rights reserved by author"? This affects how featured articles can be edited by others.
-2. **Username format:** allow changes later? If yes, keep redirects from old profile URLs.
-3. **Deleting an account** that wrote a featured article: keep the article under "Deleted user", or unpublish it?
-4. **"Relevant" feed ranking:** start with a simple recency × reactions score, and tune it later?
+## 11. Decisions and open questions
+
+### Decided (2026-11-28)
+- Article text is licensed CC BY-SA 4.0 (§5.9).
+- Only admins can feature an article.
+- A deleted account's articles stay up as "Deleted user" (§10).
+- Roles are set in the database at launch; role management UI comes in M2 (§5.1).
+
+### Open
+1. **Username format:** allow changes later? If yes, keep redirects from old profile URLs.
+2. **"Relevant" feed ranking:** start with a simple recency × reactions score, and tune it later?
 
 ## 12. Design reference
 UI designs: home feed, article, editor, profile with badges and admin screens, in light, dark and mobile. Shared privately by the owner; key decisions are captured in this PRD.
