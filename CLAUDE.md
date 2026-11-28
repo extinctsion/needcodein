@@ -9,7 +9,7 @@ needcode.in is an open-source community for system design and DSA articles. Read
 
 ## Companion repo
 - Admin panel: `extinctsion/needcodeadmin` (private), served at admin.needcode.in.
-- **This repo owns the database schema and migrations** in `packages/db`, published as `@needcode/db` to GitHub Packages. Make schema changes here first, then bump the version in the admin repo.
+- **This repo owns the database schema and migrations** in `packages/db`, published to GitHub Packages as `@extinctsion/needcode-db` and imported as `@needcode/db` (see `docs/db-package.md`). Make schema changes here first, release with a `db-v*` tag, then bump the version in the admin repo.
 - The admin app refreshes public pages by calling `POST /api/revalidate` with a shared secret. Keep that endpoint's contract stable and documented in `docs/`.
 - If a task needs a change in both repos, open linked issues in each and mention the other issue's URL.
 

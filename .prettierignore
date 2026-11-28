@@ -11,3 +11,4 @@ docs/design/html
 # Markdown docs are hand-formatted for now
 *.md
 packages/db/src/generated
+packages/db/.pack-check

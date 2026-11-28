@@ -7,6 +7,7 @@ The schema lives in [`packages/db/prisma/schema.prisma`](../packages/db/prisma/s
 - **Migrations:** the Prisma CLI uses `DIRECT_URL` (non-pooled), set in `packages/db/prisma.config.ts`.
 - **Shared helpers:** `featureArticle()` (see Badges below) and `readingMinutes()`, so both apps compute the same values.
 - **Local setup and seed data:** see [`local-setup.md`](local-setup.md).
+- **Publishing, versioning and installing it in the admin repo:** see [`db-package.md`](db-package.md).
 
 ## Working with the schema
 
