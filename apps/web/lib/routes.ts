@@ -3,6 +3,7 @@ export const routes = {
   home: "/",
   search: "/search",
   write: "/write",
+  editArticle: (id: string) => `/write/${encodeURIComponent(id)}`,
   notifications: "/notifications",
   signIn: "/sign-in",
   onboarding: "/onboarding",

@@ -80,6 +80,8 @@ Policies, in [`lib/security/rate-limit.ts`](../apps/web/lib/security/rate-limit.
 | `reaction` | 60 / min | user | reactions, bookmarks, comment likes (#23) |
 | `report` | 10 / hour | user | reports (#25) |
 | `upload` | 30 / hour | user | `POST /api/uploads` ([`media.md`](media.md)) |
+| `draftSave` | 120 / min | user | editor autosave and "Save draft" ([`editor.md`](editor.md)) |
+| `preview` | 60 / min | user | editor preview ([`editor.md`](editor.md)) |
 
 Using it:
 

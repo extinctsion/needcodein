@@ -62,7 +62,7 @@ The checks in the browser (`uploadImage`) are only there to save a round trip. E
 
 ## Using uploads
 
-- **Only confirmed assets may be used.** Before saving a cover image (or anything else that stores an upload's URL), call `findUsableMedia(deps, userId, url)`. It returns the asset only if it's confirmed and belongs to that user. The editor (#16) does this.
+- **Only confirmed assets may be used.** Before saving a cover image (or anything else that stores an upload's URL), call `findUsableMedia(deps, userId, url)`. It returns the asset only if it's confirmed and belongs to that user. The editor does this when saving a draft ([`editor.md`](editor.md)).
 - Images in an article body are ordinary Markdown images. Pass `imageOrigins: [R2 public origin]` to `renderMarkdown()` so images from anywhere else become links ([`markdown.md`](markdown.md)).
 - `next/image` can optimise uploads: `next.config.ts` allows `R2_PUBLIC_URL/images/**` in `images.remotePatterns`. On Netlify, Netlify Image CDN serves these. Check the first deploy preview with R2 configured to confirm the remote host is picked up.
 

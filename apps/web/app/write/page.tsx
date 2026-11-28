@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Card, Link } from "@/components/ui";
+import { getDb } from "@needcode/db";
+import { loadEditorOptions } from "@/lib/articles/drafts";
 import { requireOnboardedUserOrRedirect } from "@/lib/auth/server";
-import { GITHUB_URL, routes } from "@/lib/routes";
+import { mediaConfig } from "@/lib/media/storage";
+import { routes } from "@/lib/routes";
+import { ArticleEditor } from "./editor";
+import { EditorLoading } from "./editor-loading";
 
 export const metadata: Metadata = {
   title: "Write",
@@ -10,28 +14,36 @@ export const metadata: Metadata = {
 };
 
 /**
- * The editor's entry point. Only signed-in users with a username get in: everyone else is sent
- * to sign-in or onboarding first. The editor itself comes with #16.
+ * A new article. Nothing is stored until the writer types something; the first autosave creates
+ * the draft and moves the address to /write/{id}. Signed-out visitors go to sign-in and new
+ * users to onboarding first.
  */
 export default function WritePage() {
   return (
-    <main className="mx-auto flex w-full max-w-page flex-1 flex-col px-4 py-12 sm:px-6 sm:py-20">
-      <Card size="lg" className="flex max-w-3xl flex-col gap-4 p-6 sm:p-8">
-        <h1 className="text-3xl leading-tight">Write an article</h1>
-        <Suspense fallback={<p className="text-muted">Loading…</p>}>
-          <WriteBody />
-        </Suspense>
-      </Card>
-    </main>
+    <Suspense fallback={<EditorLoading />}>
+      <NewArticle />
+    </Suspense>
   );
 }
 
-async function WriteBody() {
-  const user = await requireOnboardedUserOrRedirect(routes.write);
+async function NewArticle() {
+  await requireOnboardedUserOrRedirect(routes.write);
+  const { topics, tags } = await loadEditorOptions(getDb());
   return (
-    <p className="text-muted">
-      You&apos;re all set, @{user.username}. The editor is being built in the open:{" "}
-      <Link href={`${GITHUB_URL}/issues/16`}>follow its progress on GitHub</Link>.
-    </p>
+    <ArticleEditor
+      initial={{
+        id: null,
+        status: "DRAFT",
+        updatedAt: null,
+        title: "",
+        bodyMarkdown: "",
+        coverUrl: null,
+        topicId: null,
+        tags: [],
+      }}
+      topics={topics}
+      tags={tags}
+      uploadsEnabled={mediaConfig() !== null}
+    />
   );
 }
