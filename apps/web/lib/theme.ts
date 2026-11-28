@@ -6,7 +6,7 @@
  * would make every page dynamic and break static article pages.
  *
  * Values mirror the `ThemePreference` enum in @needcode/db (`SYSTEM`, `LIGHT`, `DARK`),
- * lowercased. Once sign-in lands (#10, #11) the stored preference sets this cookie.
+ * lowercased. Syncing the signed-in user's stored preference into this cookie comes with settings (#26).
  */
 export const THEMES = ["system", "light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
