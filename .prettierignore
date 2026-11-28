@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+dist
+coverage
+.netlify
+pnpm-lock.yaml
+next-env.d.ts
+docs/design/html
+
+# Markdown docs are hand-formatted for now
+*.md
