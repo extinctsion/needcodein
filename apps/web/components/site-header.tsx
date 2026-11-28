@@ -95,8 +95,8 @@ export function SiteHeader({
                 ) : null}
               </NextLink>
               <NextLink
-                href={user.username ? routes.profile(user.username) : routes.home}
-                aria-label="Your profile"
+                href={user.username ? routes.profile(user.username) : routes.onboarding}
+                aria-label={user.username ? "Your profile" : "Choose a username"}
                 className="flex size-11 items-center justify-center rounded-full"
               >
                 <Avatar name={user.name} src={user.avatarUrl} size="lg" tone="accent" />

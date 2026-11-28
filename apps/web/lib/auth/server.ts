@@ -4,9 +4,9 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getDb, type Role } from "@needcode/db";
-import { routes } from "@/lib/routes";
+import { onboardingPath, routes } from "@/lib/routes";
 import { safeNextPath, sessionCookieName } from "./cookies";
-import { assertRole, assertUser } from "./roles";
+import { assertOnboarded, assertRole, assertUser, type OnboardedUser } from "./roles";
 import { validateSessionToken, type SessionUser, type ValidSession } from "./session";
 
 // The data access layer for "who is this?". Server components, server actions and route
@@ -47,4 +47,22 @@ export async function requireUserOrRedirect(returnTo: string): Promise<SessionUs
   const user = await getCurrentUser();
   if (!user) redirect(`${routes.signIn}?next=${encodeURIComponent(safeNextPath(returnTo))}`);
   return user;
+}
+
+/**
+ * The signed-in user with a username, or throws `AuthError` (401, or 403 `username_required`).
+ * For server actions and route handlers that create content: writing, commenting, reacting.
+ */
+export async function requireOnboardedUser(): Promise<OnboardedUser> {
+  return assertOnboarded(await getCurrentUser());
+}
+
+/**
+ * For pages that need a username (the editor): signed-out visitors go to sign-in and new users
+ * to onboarding, both coming back to `returnTo`.
+ */
+export async function requireOnboardedUserOrRedirect(returnTo: string): Promise<OnboardedUser> {
+  const user = await requireUserOrRedirect(returnTo);
+  if (!user.username) redirect(onboardingPath(safeNextPath(returnTo)));
+  return user as OnboardedUser;
 }

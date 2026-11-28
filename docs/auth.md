@@ -10,7 +10,7 @@ needcode.in uses its own Google sign-in (OAuth 2.0 authorization code flow with 
    - exchanges the code with the `code_verifier` and client secret;
    - verifies the ID token: RS256 signature against Google's JWKS (cached per `Cache-Control`), issuer, audience (and `azp` for multiple audiences), expiry and issue time (60 s clock skew), `nonce`, and `email_verified`;
    - finds or creates the `User` by Google's `sub` (see below);
-   - creates a `Session` and sets the session cookie, then redirects to `next`.
+   - creates a `Session` and sets the session cookie, then redirects to `next`, or to `/onboarding?next=…` when the user has no username yet.
 3. **Sign out**: a form `POST /api/auth/sign-out`. With `scope=all` it deletes every `WEB` session of the user ("sign out of all devices"). Admin-app sessions are left alone.
 
 Errors land on `/sign-in?error=<code>` with a friendly message: `cancelled`, `expired`, `failed`, `banned`, `email_conflict`, `unavailable` (Google not configured). The reason for a `failed` sign-in is logged on the server, never the token.
@@ -23,7 +23,7 @@ Errors land on `/sign-in?error=<code>` with a friendly message: `cancelled`, `ex
 - A user row with the same email and no `googleSub` (for example created by an admin) is linked on first sign-in.
 - An email already linked to another Google account is refused (`email_conflict`).
 - Banned users (`bannedAt`) can't sign in, and their existing sessions stop working.
-- New users have no `username` yet: onboarding picks one (#12).
+- New users have no `username` yet: the callback sends them to [onboarding](#onboarding-choosing-a-username) first.
 
 ## Sessions
 
@@ -42,6 +42,10 @@ Use the helpers in `lib/auth/server.ts` from server components, server actions a
 | `requireUser()` | the user | throws `AuthError` 401 |
 | `requireRole("REVIEWER")` | the user, if their role is at least the one given (`USER` < `REVIEWER` < `ADMIN`) | throws `AuthError` 401 (signed out) or 403 (role too low) |
 | `requireUserOrRedirect("/write")` | the user | redirects to `/sign-in?next=/write` (for pages) |
+| `requireOnboardedUser()` | the user, with `username` set | throws `AuthError` 401 (signed out) or 403 `username_required` |
+| `requireOnboardedUserOrRedirect("/write")` | the user, with `username` set | redirects to sign-in, or to `/onboarding?next=/write` (for pages) |
+
+Use the onboarded variants for anything that creates content under the user's name: the editor, comments, reactions.
 
 Banned and deleted users are treated as signed out everywhere. Lookups are cached per request with React `cache`, so the header and the page share one query. The helpers read cookies, so in pages call them inside `<Suspense>`; the rest of the page stays prerendered.
 
@@ -71,6 +75,21 @@ Pure checks (`hasRole`, `assertUser`, `assertRole`) are in the same file for cod
 For local development without Google credentials. With `DEV_LOGIN_ENABLED=true` in `apps/web/.env.local` and `pnpm dev`, the sign-in page lists the seeded users and signs you in as one (`POST /api/auth/dev-login`, same-origin only). It creates a normal session, so everything else behaves as after a Google sign-in.
 
 It only works when **both** `NODE_ENV=development` and `DEV_LOGIN_ENABLED=true`. `next build` sets `NODE_ENV=production`, so every deployed build, previews included, returns 404, whatever the flag says. The route checks `process.env.NODE_ENV` literally, which `next build` inlines, so the production bundle only contains the 404. Tests in `app/api/auth/dev-login/route.test.ts` cover this.
+
+## Onboarding: choosing a username
+
+New users pick a username at `/onboarding` before they can write (PRD §5.1, #12). The page prefills a free suggestion made from their Google name, then their email (`ada-lovelace`, `countess`, `ada-lovelace-2`...).
+
+Rules (`lib/username.ts`, shared by the form and the server):
+
+- 3–30 characters: lowercase letters, digits and single hyphens, not at the start or end (`ada`, `ada-l`, `ada99`).
+- Input is trimmed and lowercased first. The database only stores lowercase (a CHECK constraint), so the unique index makes usernames unique case-insensitively.
+- A reserved list (`RESERVED_USERNAMES`) blocks staff and brand names (`admin`, `needcode`), site routes (`write`, `sign-in`) and words the app uses itself (`deleted-user`). Add to it when a new top-level route is added.
+- Deleted accounts keep their username, so it can't be reused to impersonate them.
+
+While the user types, the form checks the rules in the browser and asks `GET /api/username-availability?username=…` (signed-in users only, `no-store`) whether the name is free. Submitting runs the `chooseUsername` server action, which checks everything again and sets the username with `updateMany where username IS NULL`: a username can be set only once (changing it is #41), and the unique index decides when two people claim the same name at once. It then redirects to `next`.
+
+`/write` uses `requireOnboardedUserOrRedirect`, so a new user can't reach the editor without a username.
 
 ## CSRF
 

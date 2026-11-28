@@ -6,6 +6,7 @@ type UserRow = {
   id: string;
   googleSub: string | null;
   email: string | null;
+  username: string | null;
   name: string | null;
   avatarUrl: string | null;
   bannedAt: Date | null;
@@ -17,6 +18,7 @@ function fakeDb(rows: Partial<UserRow>[] = []) {
     id: `u${i + 1}`,
     googleSub: null,
     email: null,
+    username: null,
     name: null,
     avatarUrl: null,
     bannedAt: null,
@@ -61,6 +63,7 @@ describe("upsertGoogleUser", () => {
       ok: true,
       userId: "u1",
       isNew: true,
+      hasUsername: false,
     });
     expect(users[0]).toMatchObject({
       googleSub: "g-1",
@@ -70,11 +73,14 @@ describe("upsertGoogleUser", () => {
   });
 
   it("finds a returning user by Google subject and refreshes the email", async () => {
-    const { db, users } = fakeDb([{ googleSub: "g-1", email: "old@example.com", name: "Ada L." }]);
+    const { db, users } = fakeDb([
+      { googleSub: "g-1", email: "old@example.com", name: "Ada L.", username: "ada" },
+    ]);
     await expect(upsertGoogleUser(db, identity)).resolves.toEqual({
       ok: true,
       userId: "u1",
       isNew: false,
+      hasUsername: true,
     });
     expect(users[0]).toMatchObject({
       email: "ada@example.com",
@@ -89,6 +95,7 @@ describe("upsertGoogleUser", () => {
       ok: true,
       userId: "u1",
       isNew: false,
+      hasUsername: false,
     });
     expect(users[0]!.googleSub).toBe("g-1");
   });

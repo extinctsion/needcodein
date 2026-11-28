@@ -6,7 +6,7 @@ import { googleKeyResolver, verifyGoogleIdToken } from "@/lib/auth/id-token";
 import { redirectWithNewSession } from "@/lib/auth/start-session";
 import { safeEqual } from "@/lib/auth/tokens";
 import { upsertGoogleUser } from "@/lib/auth/users";
-import { routes } from "@/lib/routes";
+import { onboardingPath, routes } from "@/lib/routes";
 
 type SignInError = "cancelled" | "expired" | "failed" | "banned" | "email_conflict" | "unavailable";
 
@@ -57,5 +57,7 @@ export async function GET(request: NextRequest) {
   const result = await upsertGoogleUser(db, identity);
   if (!result.ok) return fail(request, result.reason);
 
-  return clearOAuthCookie(await redirectWithNewSession(db, request, result.userId, saved.next));
+  // New users choose a username first, then carry on to where they were going.
+  const next = result.hasUsername ? saved.next : onboardingPath(saved.next);
+  return clearOAuthCookie(await redirectWithNewSession(db, request, result.userId, next));
 }
