@@ -31,7 +31,46 @@ Errors land on `/sign-in?error=<code>` with a friendly message: `cancelled`, `ex
 - Lifetime: 30 days, not extended. `lastSeenAt`, `userAgent` and `ip` are recorded (`lastSeenAt` at most once an hour).
 - A session is rejected, and its row deleted, when it has expired or its user is banned or deleted. Sessions with `app = ADMIN` are never accepted by this site.
 - Cookie: `httpOnly`, `SameSite=Lax`, `Path=/`, no `Domain`. In production it is `Secure` and named `__Host-needcode_session`: the `__Host-` prefix makes the browser keep it on needcode.in only, so it is never sent to admin.needcode.in. In local development (plain http) it is `needcode_session` without `Secure`.
-- Server code reads the session with `getCurrentSession()` from `lib/auth/server.ts`. It reads cookies, so render anything that uses it inside `<Suspense>` (the header does this in the root layout); the rest of the page stays prerendered. `requireUser()` and role checks come with #11.
+
+## Checking who is signed in
+
+Use the helpers in `lib/auth/server.ts` from server components, server actions and route handlers. **Every permission check runs on the server**; hiding a button is not protection.
+
+| Helper | Returns | When it fails |
+| --- | --- | --- |
+| `getCurrentUser()` | `{ id, username, name, avatarUrl, role }` or `null` | never |
+| `requireUser()` | the user | throws `AuthError` 401 |
+| `requireRole("REVIEWER")` | the user, if their role is at least the one given (`USER` < `REVIEWER` < `ADMIN`) | throws `AuthError` 401 (signed out) or 403 (role too low) |
+| `requireUserOrRedirect("/write")` | the user | redirects to `/sign-in?next=/write` (for pages) |
+
+Banned and deleted users are treated as signed out everywhere. Lookups are cached per request with React `cache`, so the header and the page share one query. The helpers read cookies, so in pages call them inside `<Suspense>`; the rest of the page stays prerendered.
+
+Turn `AuthError` into a response with the wrappers in `lib/auth/roles.ts`:
+
+```ts
+// Route handler: 401/403 as JSON { error, message }
+export const POST = withAuthErrors(async (request: NextRequest) => {
+  const user = await requireRole("REVIEWER");
+  // ...
+});
+
+// Server action: { ok: true, data } or { ok: false, error: "unauthenticated" | "forbidden", status }
+export async function saveDraft(form: FormData) {
+  "use server";
+  return protectAction(async () => {
+    const user = await requireUser();
+    // ...
+  });
+}
+```
+
+Pure checks (`hasRole`, `assertUser`, `assertRole`) are in the same file for code that already has the user.
+
+## Dev login
+
+For local development without Google credentials. With `DEV_LOGIN_ENABLED=true` in `apps/web/.env.local` and `pnpm dev`, the sign-in page lists the seeded users and signs you in as one (`POST /api/auth/dev-login`, same-origin only). It creates a normal session, so everything else behaves as after a Google sign-in.
+
+It only works when **both** `NODE_ENV=development` and `DEV_LOGIN_ENABLED=true`. `next build` sets `NODE_ENV=production`, so every deployed build, previews included, returns 404, whatever the flag says. The route checks `process.env.NODE_ENV` literally, which `next build` inlines, so the production bundle only contains the 404. Tests in `app/api/auth/dev-login/route.test.ts` cover this.
 
 ## CSRF
 
@@ -43,7 +82,7 @@ State-changing auth routes are POST only and check that `Origin` matches the sit
 2. Authorised redirect URIs: `http://localhost:3000/api/auth/google/callback` for development, `https://<site>/api/auth/google/callback` for production.
 3. Put the client ID and secret in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (see `.env.example`).
 
-`GOOGLE_REDIRECT_URI` is optional. Without it the callback URL is built from the site URL (`APP_URL`, or Netlify's deploy URL), which is what deploy previews need. Google does not accept wildcard redirect URIs, so a preview can only finish Google sign-in if its URL is added to the dev client; otherwise use the dev login (#11) locally.
+`GOOGLE_REDIRECT_URI` is optional. Without it the callback URL is built from the site URL (`APP_URL`, or Netlify's deploy URL), which is what deploy previews need. Google does not accept wildcard redirect URIs, so a preview can only finish Google sign-in if its URL is added to the dev client; otherwise use the [dev login](#dev-login) locally.
 
 ## Tests
 

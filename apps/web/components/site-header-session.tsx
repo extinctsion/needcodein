@@ -1,5 +1,5 @@
 import { unstable_rethrow } from "next/navigation";
-import { getCurrentSession } from "@/lib/auth/server";
+import { getCurrentUser } from "@/lib/auth/server";
 import { SiteHeader } from "./site-header";
 
 /**
@@ -11,7 +11,7 @@ import { SiteHeader } from "./site-header";
 export async function SiteHeaderForSession() {
   let user = null;
   try {
-    user = (await getCurrentSession())?.user ?? null;
+    user = await getCurrentUser();
   } catch (error) {
     // Let Next.js's own signals (prerender bail-out, redirects) through.
     unstable_rethrow(error);
