@@ -10,6 +10,18 @@ export {
 } from "./featuring";
 export { readingMinutes } from "./reading-time";
 export {
+  ARTICLE_TRANSITIONS,
+  AUTHOR_EDITABLE_ARTICLE_STATUSES,
+  AUTHOR_EDITABLE_REVISION_STATUSES,
+  OPEN_REVISION_STATUSES,
+  REVISION_TRANSITIONS,
+  canTransitionArticle,
+  canTransitionRevision,
+  type TransitionActor,
+  type TransitionCheck,
+  type TransitionResult,
+} from "./article-status";
+export {
   consumeRateLimit,
   pruneRateLimits,
   type RateLimitResult,

@@ -121,7 +121,7 @@ export async function completeUpload(
  * image or anything else that points at an upload, so drafts can only use finished uploads.
  */
 export async function findUsableMedia(
-  { db, config }: Pick<UploadDeps, "db" | "config">,
+  { db, config }: { db: PrismaClient; config: Pick<MediaConfig, "publicUrl"> },
   ownerId: string,
   url: string,
 ) {

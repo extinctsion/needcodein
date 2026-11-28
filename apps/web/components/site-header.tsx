@@ -69,6 +69,11 @@ export function SiteHeader({
             <SearchIcon size={22} />
           </NextLink>
 
+          {user?.username ? (
+            <ButtonLink href={routes.dashboard} variant="ghost" className="max-md:hidden">
+              My articles
+            </ButtonLink>
+          ) : null}
           <ButtonLink href={routes.write}>Write</ButtonLink>
 
           {loading ? (

@@ -20,6 +20,14 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers: securityHeaders() }];
   },
   partialPrefetching: true,
+  // Articles live at /@username/slug. A folder name can't start with "@" (that marks a parallel
+  // route), so the page is app/u/[username]/[slug]; its internal address redirects to the public one.
+  async rewrites() {
+    return [{ source: "/@:username/:slug", destination: "/u/:username/:slug" }];
+  },
+  async redirects() {
+    return [{ source: "/u/:username/:slug", destination: "/@:username/:slug", permanent: true }];
+  },
   turbopack: {
     rules: {
       "*.css": {

@@ -57,11 +57,11 @@ Every model has a `cuid` string `id` unless noted; join tables use composite pri
 | Model | Notes |
 | --- | --- |
 | `Article` | `authorId`, optional `topicId` (null for standalone posts), `slug` unique per author, `title`, `coverUrl`, `bodyMarkdown`, `bodyHtml` (sanitised cache), `status`, `rankInTopic` (order among alternatives), `readingMinutes`, `submittedAt`, `publishedAt`, `archivedAt`, `searchVector`. Never hard-deleted: archive instead. |
-| `ArticleRevision` | A pending edit to a published article (`title`, `bodyMarkdown`, `status`). The live article is unchanged until it is approved. |
+| `ArticleRevision` | An edit to a published article (`title`, `bodyMarkdown`, `status`, `updatedAt`, `submittedAt`). Starts as `DRAFT`; the live article is unchanged until it is approved. At most one open revision per article (partial unique index). |
 | `ReviewNote` | A reviewer's `decision` and `note` on an article, optionally tied to a revision. |
 | `Tag`, `ArticleTag` | Tags (`slug` unique) and the article ↔ tag join. |
 
-Article lifecycle (`ArticleStatus`): `DRAFT → SUBMITTED → IN_REVIEW → PUBLISHED | CHANGES_REQUESTED | REJECTED`, and `PUBLISHED → ARCHIVED`. See PRD §4. Transition rules are enforced in application code.
+Article lifecycle (`ArticleStatus`): `DRAFT → SUBMITTED → IN_REVIEW → PUBLISHED | CHANGES_REQUESTED | REJECTED`, and `PUBLISHED → ARCHIVED`. See PRD §4. Who may make each transition is defined once in `@needcode/db` (`canTransitionArticle`, `canTransitionRevision`) and used by both apps; see [`articles.md`](articles.md).
 
 ### Community
 

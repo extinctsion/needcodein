@@ -3,11 +3,21 @@ export const routes = {
   home: "/",
   search: "/search",
   write: "/write",
+  editArticle: (id: string) => `/write/${encodeURIComponent(id)}`,
+  dashboard: "/dashboard",
+  dashboardSubmitted: (id: string) => `/dashboard?submitted=${encodeURIComponent(id)}`,
   notifications: "/notifications",
   signIn: "/sign-in",
   onboarding: "/onboarding",
   tag: (slug: string) => `/t/${encodeURIComponent(slug)}`,
   profile: (username: string) => `/@${encodeURIComponent(username)}`,
+  /** A published article. Served by app/u/[username]/[slug] through a rewrite in next.config.ts. */
+  article: (username: string, slug: string) =>
+    `/@${encodeURIComponent(username)}/${encodeURIComponent(slug)}`,
+  /** Track and topic pages (#19). A topic's page shows its featured article. */
+  track: (slug: string) => `/${encodeURIComponent(slug)}`,
+  topic: (track: string, topic: string) =>
+    `/${encodeURIComponent(track)}/${encodeURIComponent(topic)}`,
   terms: "/terms",
   privacy: "/privacy",
   codeOfConduct: "/code-of-conduct",
