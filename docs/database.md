@@ -5,14 +5,18 @@ The schema lives in [`packages/db/prisma/schema.prisma`](../packages/db/prisma/s
 - **Prisma 7** with the `prisma-client` generator. The client is generated into `packages/db/src/generated/` (git-ignored) on `pnpm install`, or by running `pnpm db:generate`.
 - **Runtime:** the app connects through `DATABASE_URL` (Neon's pooled URL) using the `pg` driver adapter. Use `getDb()` from `@needcode/db`.
 - **Migrations:** the Prisma CLI uses `DIRECT_URL` (non-pooled), set in `packages/db/prisma.config.ts`.
+- **Shared helpers:** `featureArticle()` (see Badges below) and `readingMinutes()`, so both apps compute the same values.
+- **Local setup and seed data:** see [`local-setup.md`](local-setup.md).
 
 ## Working with the schema
 
 ```bash
-pnpm --filter @needcode/db migrate:dev --name <change>   # create and apply a migration locally
-pnpm --filter @needcode/db migrate:deploy                # apply pending migrations (CI / production)
-pnpm db:validate                                         # check the schema
+pnpm db:migrate --name <change>   # create and apply a migration locally
+pnpm db:deploy                    # apply pending migrations (CI / production)
+pnpm db:validate                  # check the schema
 ```
+
+CI applies every migration to an empty Postgres, fails if the result differs from `schema.prisma`, seeds twice and runs the database tests.
 
 Prisma cannot express everything we need, so some SQL in migrations is written by hand. **Keep these when editing or squashing migrations**, and mark any new ones with a comment:
 
@@ -76,7 +80,7 @@ Article lifecycle (`ArticleStatus`): `DRAFT → SUBMITTED → IN_REVIEW → PUBL
 | `Badge` | Definitions with a stable `slug`, e.g. `featured-author`. |
 | `UserBadge` | An award: `userId`, `badgeId`, optional `articleId` (the article that earned it) and `awardedById`. Unique on `(userId, badgeId, articleId)`. Kept when the article is later replaced as featured. |
 
-Featuring an article and awarding its badge must happen **in one transaction**.
+Featuring an article and awarding its badge must happen **in one transaction**. Always use `featureArticle()` from `@needcode/db`, which does both and notifies the new and previous authors. Never set `Topic.featuredArticleId` directly.
 
 ### Moderation and admin
 

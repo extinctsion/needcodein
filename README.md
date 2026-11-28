@@ -12,8 +12,13 @@ Requires **Node 24** (see `.nvmrc`) and **pnpm 10** (`corepack enable` picks the
 
 ```bash
 pnpm install
-pnpm dev          # http://localhost:3000
+cp .env.example apps/web/.env.local   # then set DATABASE_URL and DIRECT_URL
+docker compose up -d                  # local Postgres (or use a Neon branch)
+pnpm db:deploy && pnpm db:seed        # create tables and load sample data
+pnpm dev                              # http://localhost:3000
 ```
+
+Full steps, including a Neon branch instead of Docker: [docs/local-setup.md](docs/local-setup.md).
 
 | Command | What it does |
 | --- | --- |
@@ -25,9 +30,11 @@ pnpm dev          # http://localhost:3000
 | `pnpm format` | Format code with Prettier |
 | `pnpm format:check` | Check formatting without writing |
 | `pnpm db:validate` / `pnpm db:generate` | Validate the Prisma schema / generate the client |
+| `pnpm db:migrate` / `pnpm db:deploy` | Create a migration / apply pending migrations |
+| `pnpm db:seed` / `pnpm db:reset` / `pnpm db:studio` | Load sample data / rebuild a local database / browse data |
 
 ### Continuous integration
-Every pull request (forks included) and every push to `main` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml): format check, Prisma validate and generate, typecheck, lint, tests and build. It runs with a read-only token and no secrets. Run the same commands locally before opening a pull request.
+Every pull request (forks included) and every push to `main` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml): format check, Prisma validate and generate, typecheck, lint, tests and build. A second job migrates and seeds a throwaway Postgres and runs the database tests. It runs with a read-only token and no secrets. Run the same commands locally before opening a pull request.
 
 ## Repo layout
 ```
