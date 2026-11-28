@@ -27,3 +27,6 @@ coverage/
 .DS_Store
 *.pem
 *.log
+
+# generated Prisma client (run `pnpm db:generate`)
+packages/db/src/generated/

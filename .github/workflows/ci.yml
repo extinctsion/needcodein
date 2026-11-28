@@ -40,7 +40,7 @@ jobs:
       - name: Check formatting
         run: pnpm format:check
 
-      # No-ops until the Prisma schema lands in packages/db (#6).
+      # Neither step needs a database.
       - name: Prisma validate
         run: pnpm db:validate
       - name: Prisma generate
