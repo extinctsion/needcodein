@@ -1,0 +1,20 @@
+# Netlify config for needcode.in. See docs/deployment.md.
+# In the Netlify UI: Base directory = (empty, repo root), Package directory = apps/web.
+# Paths here are relative to the base directory (the repo root).
+# Node comes from .nvmrc and pnpm from `packageManager` in the root package.json.
+# The Next.js adapter (OpenNext) is installed automatically; do not add it as a plugin.
+
+[build]
+  # Branch deploys and deploy previews: build only. Their databases are migrated by
+  # .github/workflows/preview-db.yml, never by Netlify.
+  command = "pnpm --filter @needcode/web build"
+  publish = "apps/web/.next"
+
+[build.environment]
+  NEXT_TELEMETRY_DISABLED = "1"
+
+# Production (pushes to main): apply pending migrations first, then build.
+# Migrations must be backwards compatible, because the previous deploy keeps serving
+# until this one is published (and stays live if the build fails).
+[context.production]
+  command = "pnpm db:deploy && pnpm --filter @needcode/web build"
