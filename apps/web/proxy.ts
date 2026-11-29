@@ -1,11 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getDb } from "@needcode/db";
 import { redirectTable } from "@/lib/redirects/table";
 import { rejectCrossSiteRequest } from "@/lib/security/csrf";
 
-const findRedirect = redirectTable(() =>
-  getDb().redirect.findMany({ select: { fromPath: true, toPath: true, statusCode: true } }),
-);
+// No database here: on Netlify the proxy is an edge function, which can't load the Postgres
+// driver. The table comes from GET /api/redirects instead.
+let findRedirect: ReturnType<typeof redirectTable> | null = null;
 
 /**
  * Runs before every `/api` route handler: refuses state-changing requests from other sites, so a
@@ -19,6 +18,11 @@ export async function proxy(request: NextRequest) {
   if (pathname.startsWith("/api/")) return rejectCrossSiteRequest(request) ?? NextResponse.next();
 
   if (request.method === "GET" || request.method === "HEAD") {
+    findRedirect ??= redirectTable(async () => {
+      const response = await fetch(new URL("/api/redirects", request.nextUrl.origin));
+      if (!response.ok) throw new Error(`GET /api/redirects answered ${response.status}`);
+      return response.json();
+    });
     const redirect = await findRedirect(pathname);
     if (redirect) {
       const to = new URL(redirect.to, request.url);
