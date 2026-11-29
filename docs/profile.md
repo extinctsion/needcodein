@@ -35,6 +35,17 @@ After saving, `updateTag()` refreshes `user:<id>` and `profile-path:<username>`,
 
 `User.themePreference` is the signed-in user's choice. Saving settings also sets the `theme` cookie on that device ("System" clears it). At Google sign-in, a saved Light or Dark preference is written to the cookie; System leaves the device's cookie alone. The footer toggle only changes the cookie on that device.
 
+### Delete account
+
+At the bottom of settings. Typing your username confirms it; the server action `deleteMyAccount` checks it again, then runs `deleteAccount()` (`lib/profile/delete-account.ts`) in one transaction:
+
+- **Cleared** on the `User` row: email, Google ID, name, avatar, bio, location, links; role goes back to `USER`, theme to System; `deletedAt` is set.
+- **Removed**: every session (web and admin), follows in both directions, tag follows, bookmarks, notifications and track progress.
+- **Withdrawn**: unpublished articles (draft, submitted, in review, changes requested) are archived, and pending edits to live articles are dropped, so nothing is published without its author.
+- **Kept**: published articles (featured ones too), comments, reactions, comment likes, reports and uploaded images. They render as "Deleted user" with no profile link or avatar. The username stays on the row, so it can't be claimed again.
+
+Signing in with the same Google account afterwards creates a new account. The action then refreshes `user:<id>`, `feed` and `profile-path:<username>`, clears the session cookie and goes home.
+
 ## Not here yet
 
 - Changing usernames, with redirects from the old one: #41.

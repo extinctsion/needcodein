@@ -2,12 +2,16 @@
 
 import { updateTag } from "next/cache";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { getDb } from "@needcode/db";
 import { articleTags } from "@/lib/articles/public";
 import { protectAction } from "@/lib/auth/roles";
+import { cookieOptions, sessionCookieName } from "@/lib/auth/cookies";
 import { requireOnboardedUser } from "@/lib/auth/server";
+import { deleteAccount } from "@/lib/profile/delete-account";
 import { profileTags } from "@/lib/profile/public";
 import { parseSettingsForm, type ParseResult } from "@/lib/profile/settings";
+import { routes } from "@/lib/routes";
 import { THEME_COOKIE, THEME_COOKIE_MAX_AGE } from "@/lib/theme";
 
 export type SaveSettingsState = {
@@ -54,4 +58,34 @@ export async function saveSettings(
     });
   }
   return { saved: true, values };
+}
+
+export type DeleteAccountState = { error?: string };
+
+/** Deletes the signed-in account once they type their username to confirm. See docs/profile.md. */
+export async function deleteMyAccount(
+  _previous: DeleteAccountState,
+  form: FormData,
+): Promise<DeleteAccountState> {
+  const confirm = String(form.get("confirm") ?? "")
+    .trim()
+    .replace(/^@/, "")
+    .toLowerCase();
+  const result = await protectAction(async () => {
+    const user = await requireOnboardedUser();
+    if (confirm !== user.username) return null;
+    await deleteAccount(getDb(), user.id);
+    // Their articles, comments and the feed now show "Deleted user"; the profile is gone.
+    updateTag(articleTags.user(user.id));
+    updateTag(articleTags.feed);
+    updateTag(profileTags.path(user.username));
+    return user;
+  });
+  if (!result.ok) return { error: "Your session has ended. Please sign in again." };
+  if (!result.data) return { error: "Type your username exactly to confirm." };
+
+  const jar = await cookies();
+  // Same attributes as when set: `__Host-` cookies are only cleared by a Secure Set-Cookie.
+  jar.set(sessionCookieName(), "", cookieOptions(0));
+  redirect(routes.home);
 }

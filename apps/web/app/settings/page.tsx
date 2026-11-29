@@ -5,6 +5,7 @@ import { getDb } from "@needcode/db";
 import { Card, Loading, Skeleton } from "@/components/ui";
 import { requireOnboardedUserOrRedirect } from "@/lib/auth/server";
 import { routes } from "@/lib/routes";
+import { DeleteAccountForm } from "./delete-account-form";
 import { SettingsForm } from "./settings-form";
 
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-/** Settings: edit your public profile and theme. */
+/** Settings: edit your public profile and theme, or delete the account. */
 export default function SettingsPage() {
   return (
     <main className="mx-auto flex w-full max-w-page flex-1 flex-col items-center px-4 py-8 sm:px-6 sm:py-12">
@@ -58,6 +59,7 @@ async function SettingsBody() {
         as @{user.username}. Usernames can&apos;t be changed yet.
       </p>
       <SettingsForm initial={initial} />
+      <DeleteAccountForm username={user.username} />
     </>
   );
 }
