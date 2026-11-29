@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@needcode/db";
+import type { PrismaClient, ThemePreference } from "@needcode/db";
 import type { GoogleIdentity } from "./id-token";
 
 export type UserDb = Pick<PrismaClient, "user">;
@@ -10,6 +10,8 @@ export type SignInResult =
       isNew: boolean;
       /** False until onboarding: the callback sends these users to choose a username first. */
       hasUsername: boolean;
+      /** Saved in settings; applied to the theme cookie at sign-in. */
+      theme: ThemePreference;
     }
   | { ok: false; reason: "banned" | "email_conflict" };
 
@@ -34,6 +36,7 @@ export async function upsertGoogleUser(
       avatarUrl: true,
       bannedAt: true,
       deletedAt: true,
+      themePreference: true,
     },
   });
 
@@ -53,7 +56,13 @@ export async function upsertGoogleUser(
     if (Object.keys(data).length > 0) {
       await db.user.update({ where: { id: existing.id }, data });
     }
-    return { ok: true, userId: existing.id, isNew: false, hasUsername: !!existing.username };
+    return {
+      ok: true,
+      userId: existing.id,
+      isNew: false,
+      hasUsername: !!existing.username,
+      theme: existing.themePreference,
+    };
   }
 
   const byEmail = await db.user.findUnique({
@@ -66,6 +75,7 @@ export async function upsertGoogleUser(
       avatarUrl: true,
       bannedAt: true,
       deletedAt: true,
+      themePreference: true,
     },
   });
   if (byEmail) {
@@ -79,7 +89,13 @@ export async function upsertGoogleUser(
         ...(!byEmail.avatarUrl && identity.picture ? { avatarUrl: identity.picture } : {}),
       },
     });
-    return { ok: true, userId: byEmail.id, isNew: false, hasUsername: !!byEmail.username };
+    return {
+      ok: true,
+      userId: byEmail.id,
+      isNew: false,
+      hasUsername: !!byEmail.username,
+      theme: byEmail.themePreference,
+    };
   }
 
   const created = await db.user.create({
@@ -91,5 +107,5 @@ export async function upsertGoogleUser(
     },
     select: { id: true },
   });
-  return { ok: true, userId: created.id, isNew: true, hasUsername: false };
+  return { ok: true, userId: created.id, isNew: true, hasUsername: false, theme: "SYSTEM" };
 }

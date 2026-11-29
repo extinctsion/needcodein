@@ -11,6 +11,7 @@ type UserRow = {
   avatarUrl: string | null;
   bannedAt: Date | null;
   deletedAt: Date | null;
+  themePreference: "SYSTEM" | "LIGHT" | "DARK";
 };
 
 function fakeDb(rows: Partial<UserRow>[] = []) {
@@ -23,6 +24,7 @@ function fakeDb(rows: Partial<UserRow>[] = []) {
     avatarUrl: null,
     bannedAt: null,
     deletedAt: null,
+    themePreference: "SYSTEM",
     ...row,
   }));
   const user = {
@@ -64,6 +66,7 @@ describe("upsertGoogleUser", () => {
       userId: "u1",
       isNew: true,
       hasUsername: false,
+      theme: "SYSTEM",
     });
     expect(users[0]).toMatchObject({
       googleSub: "g-1",
@@ -74,13 +77,20 @@ describe("upsertGoogleUser", () => {
 
   it("finds a returning user by Google subject and refreshes the email", async () => {
     const { db, users } = fakeDb([
-      { googleSub: "g-1", email: "old@example.com", name: "Ada L.", username: "ada" },
+      {
+        googleSub: "g-1",
+        email: "old@example.com",
+        name: "Ada L.",
+        username: "ada",
+        themePreference: "DARK",
+      },
     ]);
     await expect(upsertGoogleUser(db, identity)).resolves.toEqual({
       ok: true,
       userId: "u1",
       isNew: false,
       hasUsername: true,
+      theme: "DARK",
     });
     expect(users[0]).toMatchObject({
       email: "ada@example.com",
@@ -96,6 +106,7 @@ describe("upsertGoogleUser", () => {
       userId: "u1",
       isNew: false,
       hasUsername: false,
+      theme: "SYSTEM",
     });
     expect(users[0]!.googleSub).toBe("g-1");
   });

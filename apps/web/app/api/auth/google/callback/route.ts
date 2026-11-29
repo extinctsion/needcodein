@@ -8,6 +8,7 @@ import { safeEqual } from "@/lib/auth/tokens";
 import { upsertGoogleUser } from "@/lib/auth/users";
 import { onboardingPath, routes } from "@/lib/routes";
 import { rateLimitRequest } from "@/lib/security/rate-limit";
+import { serializeThemeCookie } from "@/lib/theme";
 
 type SignInError = "cancelled" | "expired" | "failed" | "banned" | "email_conflict" | "unavailable";
 
@@ -64,5 +65,14 @@ export async function GET(request: NextRequest) {
 
   // New users choose a username first, then carry on to where they were going.
   const next = result.hasUsername ? saved.next : onboardingPath(saved.next);
-  return clearOAuthCookie(await redirectWithNewSession(db, request, result.userId, next));
+  const response = await redirectWithNewSession(db, request, result.userId, next);
+  // Their saved theme, on this device too. "System" leaves a choice made while signed out alone.
+  if (result.theme !== "SYSTEM") {
+    const theme = result.theme === "DARK" ? "dark" : "light";
+    response.headers.append(
+      "set-cookie",
+      serializeThemeCookie(theme, { secure: request.nextUrl.protocol === "https:" }),
+    );
+  }
+  return clearOAuthCookie(response);
 }

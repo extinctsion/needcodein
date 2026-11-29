@@ -6,7 +6,8 @@
  * would make every page dynamic and break static article pages.
  *
  * Values mirror the `ThemePreference` enum in @needcode/db (`SYSTEM`, `LIGHT`, `DARK`),
- * lowercased. Syncing the signed-in user's stored preference into this cookie comes with settings (#26).
+ * lowercased. Settings saves the signed-in user's preference and sets this cookie; sign-in applies
+ * a saved light or dark preference to it (see app/api/auth/google/callback).
  */
 export const THEMES = ["system", "light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
