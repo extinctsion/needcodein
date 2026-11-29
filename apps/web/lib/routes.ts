@@ -5,12 +5,14 @@ export const routes = {
   write: "/write",
   editArticle: (id: string) => `/write/${encodeURIComponent(id)}`,
   dashboard: "/dashboard",
+  settings: "/settings",
   dashboardSubmitted: (id: string) => `/dashboard?submitted=${encodeURIComponent(id)}`,
   notifications: "/notifications",
   signIn: "/sign-in",
   onboarding: "/onboarding",
   /** The home feed filtered to a tag. */
   tag: (slug: string) => `/?tag=${encodeURIComponent(slug)}`,
+  /** A public profile. Served by app/u/[username] through a rewrite in next.config.ts. */
   profile: (username: string) => `/@${encodeURIComponent(username)}`,
   /** A published article. Served by app/u/[username]/[slug] through a rewrite in next.config.ts. */
   article: (username: string, slug: string) =>

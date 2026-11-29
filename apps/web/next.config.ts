@@ -21,12 +21,18 @@ const nextConfig: NextConfig = {
   },
   partialPrefetching: true,
   // Articles live at /@username/slug. A folder name can't start with "@" (that marks a parallel
-  // route), so the page is app/u/[username]/[slug]; its internal address redirects to the public one.
+  // route), so the pages are app/u/[username] and app/u/[username]/[slug]; its internal address redirects to the public one.
   async rewrites() {
-    return [{ source: "/@:username/:slug", destination: "/u/:username/:slug" }];
+    return [
+      { source: "/@:username", destination: "/u/:username" },
+      { source: "/@:username/:slug", destination: "/u/:username/:slug" },
+    ];
   },
   async redirects() {
-    return [{ source: "/u/:username/:slug", destination: "/@:username/:slug", permanent: true }];
+    return [
+      { source: "/u/:username", destination: "/@:username", permanent: true },
+      { source: "/u/:username/:slug", destination: "/@:username/:slug", permanent: true },
+    ];
   },
   turbopack: {
     rules: {
