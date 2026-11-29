@@ -4,6 +4,11 @@ All notable changes to `@needcode/db`. Versions follow the rules in [`docs/db-pa
 
 ## Unreleased
 
+## 0.3.1 - 2026-11-29
+
+- `createNotification(db, { userId, type, payload, actorId? })`: the one way both apps create in-app notifications. `NotificationPayloads` types the payload of every `NotificationType`; skips the notification when `actorId` is the recipient. Accepts a transaction client.
+- `featureArticle()` now creates its notifications through it. Payloads are unchanged.
+
 ## 0.3.0 - 2026-11-29
 
 Schema for saved reply templates (admin #21) and reviewer assignment (admin #22). Migration `20261129150000_review_assignment_reply_templates`; every new column is nullable, so existing rows are untouched.

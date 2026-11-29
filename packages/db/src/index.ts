@@ -8,6 +8,11 @@ export {
   type FeatureArticleInput,
   type FeatureArticleResult,
 } from "./featuring";
+export {
+  createNotification,
+  type NotificationInput,
+  type NotificationPayloads,
+} from "./notifications";
 export { readingMinutes } from "./reading-time";
 export {
   ARTICLE_TRANSITIONS,
