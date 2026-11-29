@@ -79,6 +79,7 @@ Policies, in [`lib/security/rate-limit.ts`](../apps/web/lib/security/rate-limit.
 | `comment` | 10 / min | user | comments (#24) |
 | `reaction` | 60 / min | user | reactions, bookmarks, comment likes (#23) |
 | `follow` | 30 / min | user | follow and unfollow people and tags (#27) |
+| `progress` | 60 / min | user | marking track topics complete (#29) |
 | `report` | 10 / hour | user | reports (#25) |
 | `upload` | 30 / hour | user | `POST /api/uploads` ([`media.md`](media.md)) |
 | `draftSave` | 120 / min | user | editor autosave and "Save draft" ([`editor.md`](editor.md)) |

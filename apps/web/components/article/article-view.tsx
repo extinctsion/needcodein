@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import NextLink from "next/link";
+import { Suspense } from "react";
 import { ArticleHeader } from "@/components/article/article-header";
 import { Comments } from "@/components/article/comments";
 import { ReactionBar } from "@/components/article/reaction-bar";
 import { TableOfContents } from "@/components/article/table-of-contents";
 import { AwardIcon } from "@/components/icons";
+import { TopicComplete } from "@/components/track-progress";
 import { MarkdownBody } from "@/components/markdown";
 import { Avatar, BadgePill, Card } from "@/components/ui";
 import type { ArticleCardData, ArticlePage } from "@/lib/articles/public";
@@ -231,6 +233,24 @@ export function ArticleView({ article }: { article: ArticlePage }) {
         {article.headings.filter((h) => h.depth <= 3).length > 1 ? (
           <Card padded={false} className="p-5">
             <TableOfContents headings={article.headings} />
+          </Card>
+        ) : null}
+
+        {topic?.featured ? (
+          <Card as="section" aria-labelledby="track-progress" className="flex flex-col gap-3 p-5">
+            <h2
+              id="track-progress"
+              className="m-0 font-sans text-[13px] font-semibold tracking-[0.06em] text-muted uppercase"
+            >
+              {topic.track.title} track
+            </h2>
+            <Suspense fallback={null}>
+              <TopicComplete
+                topicId={topic.id}
+                topicTitle={topic.title}
+                returnTo={routes.topic(topic.track.slug, topic.slug)}
+              />
+            </Suspense>
           </Card>
         ) : null}
 

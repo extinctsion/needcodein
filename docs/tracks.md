@@ -10,6 +10,16 @@ Code: `apps/web/app/[track]/page.tsx`, `apps/web/app/[track]/[topic]/page.tsx` a
 - **Topic page:** the address is stable and always shows the topic's **featured article**, rendered with the same `<ArticleView>` as `/@username/slug`. Its canonical link points to `/@username/slug`, so the article is indexed once.
 - A topic with no featured article (or one that isn't `PUBLISHED`) shows a "Write the first article" prompt (`/write?topic=<id>`) and its published articles in the admins' order (`rankInTopic`, then newest).
 
+## Progress
+
+Signed-in readers mark topics complete (PRD §5.8, issue #29). Rows live in `TrackProgress`, so progress follows them across devices.
+
+- **Article page:** a featured article shows "Mark as complete" (or "Completed ✓" to undo) in its sidebar; signed-out readers get a sign-in link. It posts to the `saveProgress` server action (`app/progress/actions.ts`), rate limited by the `progress` policy.
+- **Track page:** a progress bar under the description, "3 of 8 topics".
+- **Profile:** a bar per track, shown only to the profile's owner (checked on the server, like bookmarks).
+
+Code: `lib/tracks/progress.ts` and `components/track-progress.tsx`. These pages are cached for everyone, so the per-user parts are server components inside `<Suspense>` that stream in per request; nothing per-user is cached.
+
 ## Caching
 
 Both pages are static and cached ("use cache") like article pages. The admin app refreshes them through [`POST /api/revalidate`](revalidate-api.md) with the tags in [article-page.md](article-page.md#caching):
