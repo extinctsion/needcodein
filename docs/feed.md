@@ -40,10 +40,13 @@ Ties break on publish date, then id, so pages never reorder. Only `PUBLISHED` ar
 
 The page reads the query string, so the feed streams in after the prerendered shell. Streamed content needs JavaScript to appear, so the shell also holds the default first page (Relevant, all tags) inside `<noscript>`, with a note that sorting and filters need JavaScript. Readers with JavaScript see "Loading articles…" briefly instead. A build without a database (CI) leaves the `<noscript>` copy out.
 
+## Following
+
+The **Following** sort lists articles by authors the reader follows or with tags they follow, newest first, with no featured article. It differs per reader, so it skips the cache and loads with `loadFeed(db, query, userId)`. Signed-out readers see a sign-in prompt. A tag feed (`/?tag=dsa`) shows a Follow button for the tag. See [follows.md](follows.md).
+
 ## Not yet
 
 - **Bookmark button** on cards: comes with bookmarks (#23).
-- **Following** sort: comes with follows (#27).
 - Comment counts are shown, and stay 0 until comments (#24) land.
 
 ## Tests

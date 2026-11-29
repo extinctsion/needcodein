@@ -25,6 +25,8 @@ export const RATE_LIMITS = {
   comment: { limit: 10, windowSeconds: 60 },
   /** Like, Insightful, Save, comment likes. Per user. */
   reaction: { limit: 60, windowSeconds: 60 },
+  /** Following or unfollowing a user or tag. Per user. */
+  follow: { limit: 30, windowSeconds: 60 },
   /** Reporting an article or comment. Per user. */
   report: { limit: 10, windowSeconds: 60 * 60 },
   /** Asking for a presigned upload URL. Per user. */

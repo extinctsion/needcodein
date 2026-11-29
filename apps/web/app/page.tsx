@@ -1,8 +1,12 @@
 import { Suspense, type ReactNode } from "react";
+import { getDb } from "@needcode/db";
 import { FeedControls, FeedList, FeedSidebarView } from "@/components/feed/feed-view";
-import { Card, Loading, Skeleton, SkeletonCard, SkeletonText } from "@/components/ui";
-import { getFeed, getFeedShell, getFeedSidebar } from "@/lib/feed/public";
-import { parseFeedQuery } from "@/lib/feed/query";
+import { FollowControl } from "@/components/follow-control";
+import { ButtonLink, Card, Loading, Skeleton, SkeletonCard, SkeletonText } from "@/components/ui";
+import { getCurrentUser } from "@/lib/auth/server";
+import { getFeed, getFeedShell, getFeedSidebar, loadFeed, type Feed } from "@/lib/feed/public";
+import { feedHref, parseFeedQuery, type FeedQuery } from "@/lib/feed/query";
+import { routes } from "@/lib/routes";
 
 // The home feed: sorts, tag filter, a featured article and the sidebar. Built from links only.
 // The query string is read at request time, so the feed streams in; the prerendered shell also
@@ -32,16 +36,51 @@ function Columns({ main, sidebar }: { main: ReactNode; sidebar: ReactNode }) {
 
 async function FeedPage({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   const query = parseFeedQuery(await searchParams);
-  const [feed, sidebar] = await Promise.all([getFeed(query), getFeedSidebar()]);
+  const [feed, sidebar] = await Promise.all([loadFeedFor(query), getFeedSidebar()]);
   return (
     <>
       <FeedControls query={query} filterTags={sidebar.filterTags} />
+      {query.tag && feed && (feed.featured || feed.articles.length > 0) ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="m-0 text-2xl">#{query.tag}</h2>
+          <Suspense fallback={null}>
+            <FollowControl
+              kind="tag"
+              target={query.tag}
+              label={`#${query.tag}`}
+              returnTo={feedHref({ tag: query.tag })}
+            />
+          </Suspense>
+        </div>
+      ) : null}
       <Columns
-        main={<FeedList query={query} feed={feed} />}
+        main={
+          feed ? (
+            <FeedList query={query} feed={feed} />
+          ) : (
+            <Card className="flex flex-col items-start gap-3">
+              <p className="m-0 text-muted">
+                Sign in to see new articles from the people and tags you follow.
+              </p>
+              <ButtonLink
+                href={`${routes.signIn}?next=${encodeURIComponent(feedHref({ sort: "following" }))}`}
+              >
+                Sign in
+              </ButtonLink>
+            </Card>
+          )
+        }
         sidebar={<FeedSidebarView sidebar={sidebar} />}
       />
     </>
   );
+}
+
+/** The feed for `query`. Following is per reader and uncached; null when signed out. */
+async function loadFeedFor(query: FeedQuery): Promise<Feed | null> {
+  if (query.sort !== "following") return getFeed(query);
+  const viewer = await getCurrentUser().catch(() => null);
+  return viewer ? loadFeed(getDb(), query, viewer.id) : null;
 }
 
 /** Prerendered into the page shell, so its data is loaded at build time and then cached. */

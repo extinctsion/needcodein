@@ -3,7 +3,8 @@ import { routes } from "@/lib/routes";
 // The home feed's URL: /?sort=top&period=week&tag=dsa&page=2. Everything is optional; unknown
 // values fall back to the defaults, so a hand-edited URL never errors.
 
-export const FEED_SORTS = ["relevant", "latest", "top"] as const;
+/** "following" is per reader: articles by followed authors or with followed tags, newest first. */
+export const FEED_SORTS = ["relevant", "latest", "top", "following"] as const;
 export type FeedSort = (typeof FEED_SORTS)[number];
 
 export const TOP_PERIODS = ["week", "month", "all"] as const;

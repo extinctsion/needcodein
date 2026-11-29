@@ -15,7 +15,12 @@ import {
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/cn";
 
-const SORT_LABELS = { relevant: "Relevant", latest: "Latest", top: "Top" } as const;
+const SORT_LABELS = {
+  relevant: "Relevant",
+  latest: "Latest",
+  top: "Top",
+  following: "Following",
+} as const;
 const PERIOD_LABELS = { week: "This week", month: "This month", all: "All time" } as const;
 
 function formatDate(iso: string): string {
@@ -218,6 +223,19 @@ export function FeedControls({
 
 export function FeedList({ query, feed }: { query: FeedQuery; feed: Feed }) {
   const { featured, articles, hasMore } = feed;
+  if (!featured && articles.length === 0 && query.sort === "following") {
+    return (
+      <Card className="flex flex-col items-start gap-3">
+        <p className="m-0 text-muted">
+          Nothing here yet. Follow authors from their profiles, or a tag from its feed, and their
+          new articles show up here.
+        </p>
+        <ButtonLink href={feedHref({ sort: "latest" })} variant="secondary">
+          Browse the latest articles
+        </ButtonLink>
+      </Card>
+    );
+  }
   if (!featured && articles.length === 0) {
     return (
       <Card className="flex flex-col items-start gap-3">
