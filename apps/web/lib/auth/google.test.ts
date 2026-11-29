@@ -37,9 +37,9 @@ describe("googleConfig", () => {
         GOOGLE_CLIENT_ID: "id",
         GOOGLE_CLIENT_SECRET: "s",
         CONTEXT: "deploy-preview",
-        DEPLOY_PRIME_URL: "https://deploy-preview-7--needcodein.netlify.app",
+        DEPLOY_PRIME_URL: "https://deploy-preview-7--needcode.netlify.app",
       }).redirectUri,
-    ).toBe("https://deploy-preview-7--needcodein.netlify.app/api/auth/google/callback");
+    ).toBe("https://deploy-preview-7--needcode.netlify.app/api/auth/google/callback");
   });
 });
 

@@ -18,7 +18,7 @@ Set on every route by `headers()` in [`apps/web/next.config.ts`](../apps/web/nex
 | `Permissions-Policy` | camera, microphone, geolocation, payment, USB and Topics all off |
 | `Cross-Origin-Opener-Policy` | `same-origin` |
 
-`X-Powered-By` is turned off. HSTS has no `preload`: adding needcode.in to browser preload lists is hard to undo, so decide it separately once the custom domain is live.
+`X-Powered-By` is turned off. HSTS has no `preload`: adding needcode.in to browser preload lists is hard to undo, so decide it separately.
 
 ### Content Security Policy
 

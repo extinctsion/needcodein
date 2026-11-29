@@ -15,7 +15,7 @@ function pngSize(path: string) {
 describe("siteUrl", () => {
   it("uses APP_URL first", () => {
     expect(siteUrl({ APP_URL: PRODUCTION_URL, URL: "https://other.example" }).href).toBe(
-      "https://needcodein.netlify.app/",
+      "https://needcode.in/",
     );
   });
 
@@ -24,9 +24,9 @@ describe("siteUrl", () => {
       siteUrl({
         CONTEXT: "production",
         URL: PRODUCTION_URL,
-        DEPLOY_PRIME_URL: "https://main--needcodein.netlify.app",
+        DEPLOY_PRIME_URL: "https://main--needcode.netlify.app",
       }).href,
-    ).toBe("https://needcodein.netlify.app/");
+    ).toBe("https://needcode.in/");
   });
 
   it("uses the deploy URL on Netlify previews", () => {
@@ -34,9 +34,9 @@ describe("siteUrl", () => {
       siteUrl({
         CONTEXT: "deploy-preview",
         URL: PRODUCTION_URL,
-        DEPLOY_PRIME_URL: "https://deploy-preview-55--needcodein.netlify.app",
+        DEPLOY_PRIME_URL: "https://deploy-preview-55--needcode.netlify.app",
       }).href,
-    ).toBe("https://deploy-preview-55--needcodein.netlify.app/");
+    ).toBe("https://deploy-preview-55--needcode.netlify.app/");
   });
 
   it("falls back to localhost when APP_URL is missing or invalid", () => {

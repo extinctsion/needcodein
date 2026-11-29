@@ -1,6 +1,6 @@
 # Deployment
 
-needcode is hosted on **Netlify**, with **Neon** Postgres. Today production is at **https://needcodein.netlify.app**. The `needcode.in` custom domain comes later (see the end of this page).
+needcode is hosted on **Netlify**, with **Neon** Postgres. Production is at **https://needcode.in**, with **https://needcode.netlify.app** as the Netlify address (see [Domains](#domains)).
 
 | Deploy | When | Database | Migrations |
 | --- | --- | --- | --- |
@@ -47,7 +47,7 @@ Names come from [`.env.example`](../.env.example). Set them in **Site configurat
 | --- | --- | --- |
 | `DATABASE_URL` | Neon `main`, pooled | `preview-base`, pooled (fallback; each PR overrides it, see below) |
 | `DIRECT_URL` | Neon `main`, direct | `preview-base`, direct |
-| `APP_URL` | Leave unset for now. Metadata falls back to Netlify's URL; set it once a custom domain is live | Leave unset (previews use their own URL) |
+| `APP_URL` | Leave unset: Netlify's `URL` is the primary domain, https://needcode.in. Set it only to override that | Leave unset (previews use their own URL) |
 | `SESSION_SECRET` | Long random value | A **different** random value |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Production OAuth client ([`auth.md`](auth.md)) | Dev OAuth client |
 | `GOOGLE_REDIRECT_URI` | Optional: defaults to the site URL + `/api/auth/google/callback` | Leave unset, so each preview uses its own URL |
@@ -98,14 +98,26 @@ The migration runs **before** the new code is live, and stays applied even if th
 
 To roll back, use **Publish deploy** on an earlier deploy in Netlify. That rolls back code, not the database; fix data issues with a new migration.
 
-## Custom domains (later)
+## Domains
 
-When needcode.in is ready:
+- **Production:** `needcode.in`, the **primary domain** in Netlify → Domain management. Netlify's `URL` is therefore needcode.in, which `siteUrl()` and the Google callback use when `APP_URL` is unset. Netlify redirects the site's other addresses (`needcode.netlify.app`, and `www.needcode.in` once added) to it.
+- **Netlify address:** `needcode.netlify.app`. Deploy previews live at `deploy-preview-<N>--needcode.netlify.app`.
+- **Admin:** `adminneedcode.netlify.app` today; `admin.needcode.in` later (companion repo).
+- **Images:** `media.needcode.in`, a custom domain on the R2 bucket (Cloudflare dashboard → R2 → bucket → Settings → Custom domains), set up with #15. See [`media.md`](media.md).
 
-1. Netlify → **Domain management** → add `needcode.in` and `www.needcode.in`, then point DNS at Netlify. HTTPS is issued automatically.
-2. Set `APP_URL=https://needcode.in` for the production context, or make needcode.in the primary domain, so Netlify's `URL` becomes needcode.in.
-3. Add the new redirect URI to the Google OAuth client.
-4. `media.needcode.in` for images is a custom domain on the R2 bucket (Cloudflare dashboard → R2 → bucket → Settings → Custom domains), set up with #15.
+### Google OAuth redirect URIs
+
+The OAuth client (see [`auth.md`](auth.md)) lists these authorized redirect URIs:
+
+| URI | For |
+| --- | --- |
+| `https://needcode.in/api/auth/google/callback` | Production |
+| `https://needcode.netlify.app/api/auth/google/callback` | Netlify address |
+| `http://localhost:3000/api/auth/google/callback` | Local web app |
+| `https://adminneedcode.netlify.app/api/auth/google/callback` | Admin app |
+| `http://localhost:3001/api/auth/google/callback` | Local admin app |
+
+Google does not accept wildcards, so **Google sign-in does not work on deploy previews** unless you add that preview's exact callback URI. When the admin app moves to `admin.needcode.in`, add its callback here and in Google Cloud Console.
 
 ## Check a Netlify build locally
 

@@ -84,7 +84,7 @@ R2 is only needed where people upload images: production (needcode.in). Deploy p
    ```json
    [
      {
-       "AllowedOrigins": ["https://needcode.in", "https://needcodein.netlify.app"],
+       "AllowedOrigins": ["https://needcode.in", "https://www.needcode.in", "https://needcode.netlify.app"],
        "AllowedMethods": ["PUT"],
        "AllowedHeaders": ["content-type", "cache-control"],
        "MaxAgeSeconds": 3600
@@ -92,7 +92,7 @@ R2 is only needed where people upload images: production (needcode.in). Deploy p
    ]
    ```
 
-   Deploy previews have their own origins (`https://deploy-preview-N--needcodein.netlify.app`). Either list the ones you test, or give the preview bucket a broader policy. Never broaden the production one.
+   Deploy previews have their own origins (`https://deploy-preview-N--needcode.netlify.app`). Either list the ones you test, or give the preview bucket a broader policy. Never broaden the production one.
 5. Set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` and `R2_PUBLIC_URL` on Netlify ([`deployment.md`](deployment.md#3-netlify-environment-variables)). `R2_ACCOUNT_ID` and `R2_PUBLIC_URL` are also read **at build time** for the CSP and `next/image`.
 
 `R2_ENDPOINT` optionally points at another S3-compatible store (for example one running locally). It replaces the R2 endpoint for both signing and the CSP's `connect-src`. Without any R2 settings, the upload routes answer 503 and the rest of the site works normally.
