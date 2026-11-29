@@ -9,7 +9,8 @@ export const routes = {
   notifications: "/notifications",
   signIn: "/sign-in",
   onboarding: "/onboarding",
-  tag: (slug: string) => `/t/${encodeURIComponent(slug)}`,
+  /** The home feed filtered to a tag. */
+  tag: (slug: string) => `/?tag=${encodeURIComponent(slug)}`,
   profile: (username: string) => `/@${encodeURIComponent(username)}`,
   /** A published article. Served by app/u/[username]/[slug] through a rewrite in next.config.ts. */
   article: (username: string, slug: string) =>

@@ -24,6 +24,8 @@ export const articleTags = {
   trackPath: (slug: string) => `track-path:${slug}`,
   /** A topic address, for the same reason. */
   topicPath: (track: string, topic: string) => `topic-path:${track}/${topic}`,
+  /** The home feed and its sidebar: any publish, archive, featuring or topic change. */
+  feed: "feed",
 } as const;
 
 export type ArticleAuthor = {
