@@ -175,18 +175,20 @@ model Track {
 
 /// One subject in a track, e.g. "Design Twitter" at /system-design/twitter.
 model Topic {
-  id                 String   @id @default(cuid())
+  id                 String                   @id @default(cuid())
   trackId            String
   slug               String
   title              String
   summary            String?
   position           Int
   /// At most one featured article per topic, and an article features at most one topic.
-  featuredArticleId  String?  @unique
+  featuredArticleId  String?                  @unique
   /// Admin flag for the "Can you write it better?" sidebar.
-  needsBetterArticle Boolean  @default(false)
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  needsBetterArticle Boolean                  @default(false)
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+  /// Generated column (title weight A, summary weight B) with a GIN index; see the topic_tag_search migration.
+  searchVector       Unsupported("tsvector")? @default(dbgenerated())
 
   track           Track           @relation(fields: [trackId], references: [id], onDelete: Restrict)
   featuredArticle Article?        @relation("FeaturedArticle", fields: [featuredArticleId], references: [id], onDelete: SetNull)
@@ -195,6 +197,7 @@ model Topic {
 
   @@unique([trackId, slug])
   @@index([trackId, position])
+  @@index([searchVector], type: Gin)
 }
 
 // ─── Articles ───────────────────────────────────────────────────────────────
@@ -280,14 +283,18 @@ model ReviewNote {
 }
 
 model Tag {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  name        String
-  description String?
-  createdAt   DateTime @default(now())
+  id           String                   @id @default(cuid())
+  slug         String                   @unique
+  name         String
+  description  String?
+  createdAt    DateTime                 @default(now())
+  /// Generated column (name and slug) with a GIN index; see the topic_tag_search migration.
+  searchVector Unsupported("tsvector")? @default(dbgenerated())
 
   articles  ArticleTag[]
   followers TagFollow[]
+
+  @@index([searchVector], type: Gin)
 }
 
 model ArticleTag {

@@ -24,12 +24,13 @@ Prisma cannot express everything we need, so some SQL in migrations is written b
 | What | Where | Why |
 | --- | --- | --- |
 | `Article.searchVector` generated `tsvector` column + GIN index | init migration | Full-text search on title (weight A) and body (weight B). The schema marks it `@default(dbgenerated())` so Prisma sees no drift. |
+| `Topic.searchVector`, `Tag.searchVector` generated `tsvector` columns + GIN indexes | topic_tag_search migration | Search on topic title (A) and summary (B), and on tag name and slug. Same `dbgenerated()` trick. |
 | `User_username_lowercase_check` | init migration | Usernames are stored lowercase, which makes them unique case-insensitively. |
 | `Follow_not_self_check` | init migration | Nobody can follow themselves. |
 | `Report_target_check` | init migration | A report points at exactly one article or comment, matching `targetType`. |
 | Non-negative checks on positions, `readingMinutes`, `bytes`, redirect status codes | init migration | Basic sanity. |
 
-Search covers tags and topic titles by joining `ArticleTag`/`Topic` in the query; a generated column can only read its own row.
+Search matches articles through their topic and tags by joining `Topic` and `ArticleTag` and using those tables' own vectors; a generated column can only read its own row. See [search.md](search.md).
 
 ## Models
 
