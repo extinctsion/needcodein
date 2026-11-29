@@ -1,9 +1,12 @@
-import type { PrismaClient } from "@needcode/db";
+import { createNotification, type PrismaClient } from "@needcode/db";
 
 // Following people and tags (PRD §5.7). The "Following" feed sort reads these; see docs/feed.md.
 
 export type FollowTarget = { kind: "user"; id: string } | { kind: "tag"; slug: string };
-export type FollowsDb = Pick<PrismaClient, "user" | "tag" | "follow" | "tagFollow">;
+export type FollowsDb = Pick<
+  PrismaClient,
+  "user" | "tag" | "follow" | "tagFollow" | "notification"
+>;
 
 /** The id of what can be followed, or null: unknown, deleted, banned, no username, or yourself. */
 async function resolve(db: FollowsDb, userId: string, target: FollowTarget) {
@@ -46,13 +49,30 @@ export async function setFollow(
   // createMany + skipDuplicates is INSERT ... ON CONFLICT DO NOTHING: safe when two tabs race.
   if (target.kind === "user") {
     if (on) {
-      await db.follow.createMany({
+      const { count } = await db.follow.createMany({
         data: [{ followerId: userId, followingId: id }],
         skipDuplicates: true,
       });
+      if (count > 0) await notifyNewFollower(db, id, userId);
     } else await db.follow.deleteMany({ where: { followerId: userId, followingId: id } });
   } else if (on) {
     await db.tagFollow.createMany({ data: [{ userId, tagId: id }], skipDuplicates: true });
   } else await db.tagFollow.deleteMany({ where: { userId, tagId: id } });
   return true;
+}
+
+/** One "new follower" notification per follower, ever, so unfollowing and refollowing can't spam. */
+async function notifyNewFollower(db: FollowsDb, userId: string, followerId: string) {
+  const sent = await db.notification.findFirst({
+    where: { userId, type: "NEW_FOLLOWER", payload: { path: ["actorId"], equals: followerId } },
+    select: { id: true },
+  });
+  if (!sent) {
+    await createNotification(db, {
+      userId,
+      type: "NEW_FOLLOWER",
+      payload: { actorId: followerId },
+      actorId: followerId,
+    });
+  }
 }

@@ -54,3 +54,34 @@ export async function createNotification(
   });
   return true;
 }
+
+type FollowersDb = Pick<PrismaClient, "follow" | "notification"> | Prisma.TransactionClient;
+
+/**
+ * Tells everyone who follows the author that a new article is live, in one batched insert.
+ * Call it once, when an article is first published (not for approved edits).
+ * Returns how many notifications were created.
+ */
+export async function notifyFollowersOfNewArticle(
+  db: FollowersDb,
+  article: { articleId: string; articleTitle: string; authorId: string },
+): Promise<number> {
+  const followers = await db.follow.findMany({
+    where: { followingId: article.authorId, follower: { deletedAt: null, bannedAt: null } },
+    select: { followerId: true },
+  });
+  if (followers.length === 0) return 0;
+  const payload: NotificationPayloads["FOLLOWED_AUTHOR_POSTED"] = {
+    articleId: article.articleId,
+    articleTitle: article.articleTitle,
+    actorId: article.authorId,
+  };
+  const { count } = await db.notification.createMany({
+    data: followers.map((f) => ({
+      userId: f.followerId,
+      type: "FOLLOWED_AUTHOR_POSTED" as const,
+      payload,
+    })),
+  });
+  return count;
+}

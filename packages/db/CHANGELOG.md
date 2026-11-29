@@ -4,6 +4,8 @@ All notable changes to `@needcode/db`. Versions follow the rules in [`docs/db-pa
 
 ## Unreleased
 
+- `notifyFollowersOfNewArticle(db, { articleId, articleTitle, authorId })`: creates `FOLLOWED_AUTHOR_POSTED` for every follower of the author who is not deleted or banned, in one `createMany`. The admin app calls it once, when an article is first published (not for approved edits). Accepts a transaction client. Returns the count created.
+
 ## 0.3.1 - 2026-11-29
 
 - `createNotification(db, { userId, type, payload, actorId? })`: the one way both apps create in-app notifications. `NotificationPayloads` types the payload of every `NotificationType`; skips the notification when `actorId` is the recipient. Accepts a transaction client.

@@ -37,7 +37,7 @@ Ties break on publish date, then id, so pages never reorder. Only `PUBLISHED` ar
 
 ## Following people and tags
 
-`<Follow>` (`components/follow.tsx`) is the Follow / Following button on profiles and, when a `tag` is selected, above the feed. It posts a form to the `saveFollow` server action (`app/follow/actions.ts`), so it works without JavaScript. The action checks the session and username on the server, rate-limits (`follow` policy), and sets rather than toggles the follow (`setFollow()` in `lib/follows.ts`), so repeats are harmless. You can't follow yourself, banned or deleted users, or tags that don't exist. Following a person refreshes their cached profile (`user:<id>`) so the follower count updates at once. Signed-out readers get a sign-in link, and users without a username an onboarding link.
+`<Follow>` (`components/follow.tsx`) is the Follow / Following button on profiles and, when a `tag` is selected, above the feed. It posts a form to the `saveFollow` server action (`app/follow/actions.ts`), so it works without JavaScript. The action checks the session and username on the server, rate-limits (`follow` policy), and sets rather than toggles the follow (`setFollow()` in `lib/follows.ts`), so repeats are harmless. You can't follow yourself, banned or deleted users, or tags that don't exist. Following a person refreshes their cached profile (`user:<id>`) so the follower count updates at once. A new follow notifies the person followed (`NEW_FOLLOWER`), at most once per follower. Signed-out readers get a sign-in link, and users without a username an onboarding link.
 
 ## Caching and rendering
 

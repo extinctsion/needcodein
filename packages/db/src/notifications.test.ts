@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPrismaClient } from "./client";
 import type { PrismaClient } from "./generated/prisma/client";
-import { createNotification } from "./notifications";
+import { createNotification, notifyFollowersOfNewArticle } from "./notifications";
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -37,5 +37,31 @@ describe.skipIf(!url)("createNotification", () => {
     const rows = await db.notification.findMany({ where: { userId: user.id } });
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ type: "NEW_FOLLOWER", payload, readAt: null });
+  });
+
+  it("notifies the author's active followers in one batch", async () => {
+    const mk = (tag: string, extra = {}) =>
+      db.user.create({ data: { email: `nf${run}-${tag}@example.com`, ...extra } });
+    const author = await mk("author");
+    const [fan, gone, quiet] = [
+      await mk("fan"),
+      await mk("gone", { deletedAt: new Date() }),
+      await mk("quiet"),
+    ];
+    await db.follow.createMany({
+      data: [fan, gone].map((u) => ({ followerId: u.id, followingId: author.id })),
+    });
+    const article = { articleId: `a-${run}`, articleTitle: "Design Twitter", authorId: author.id };
+
+    expect(await notifyFollowersOfNewArticle(db, article)).toBe(1);
+    const rows = await db.notification.findMany({
+      where: { userId: { in: [fan.id, gone.id, quiet.id] } },
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      userId: fan.id,
+      type: "FOLLOWED_AUTHOR_POSTED",
+      payload: { articleId: article.articleId, articleTitle: "Design Twitter", actorId: author.id },
+    });
   });
 });

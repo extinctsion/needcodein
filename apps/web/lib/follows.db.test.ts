@@ -35,6 +35,18 @@ describe.skipIf(!url)("follows", () => {
     expect(await isFollowing(db, me.id, target)).toBe(false);
   });
 
+  it("notifies the person followed once, even after unfollowing and refollowing", async () => {
+    const [me, them] = [await user(), await user()];
+    const target = { kind: "user", id: them.id } as const;
+    await setFollow(db, me.id, target, true);
+    await setFollow(db, me.id, target, true);
+    await setFollow(db, me.id, target, false);
+    await setFollow(db, me.id, target, true);
+    const rows = await db.notification.findMany({ where: { userId: them.id } });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ type: "NEW_FOLLOWER", payload: { actorId: me.id } });
+  });
+
   it("refuses yourself, banned users, users without a username and unknown tags", async () => {
     const me = await user();
     for (const id of [

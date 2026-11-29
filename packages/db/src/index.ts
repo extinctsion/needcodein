@@ -10,6 +10,7 @@ export {
 } from "./featuring";
 export {
   createNotification,
+  notifyFollowersOfNewArticle,
   type NotificationInput,
   type NotificationPayloads,
 } from "./notifications";
