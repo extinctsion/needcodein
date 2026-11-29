@@ -555,7 +555,7 @@ model MediaAsset {
   @@index([confirmedAt, createdAt])
 }
 
-/// Permanent redirects for changed topic slugs and old analyzer URLs.
+/// Permanent redirects for changed topic slugs.
 model Redirect {
   id         String   @id @default(cuid())
   fromPath   String   @unique
