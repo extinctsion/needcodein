@@ -44,6 +44,7 @@ export function SiteHeader({
 
         <form
           role="search"
+          aria-label="Site"
           action={routes.search}
           method="get"
           className="relative hidden max-w-[560px] flex-auto items-center sm:flex"

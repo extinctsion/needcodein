@@ -413,7 +413,7 @@ export function ArticleEditor({
     );
 
   return (
-    <>
+    <main className="flex flex-1 flex-col">
       <div className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6">
           <h1 className="m-0 font-sans text-[15px] font-normal text-muted">
@@ -468,7 +468,7 @@ export function ArticleEditor({
         </div>
       </div>
 
-      <main className="mx-auto box-border flex w-full max-w-page flex-wrap items-start gap-6 px-4 pt-6 pb-16 sm:px-6">
+      <div className="mx-auto box-border flex w-full max-w-page flex-wrap items-start gap-6 px-4 pt-6 pb-16 sm:px-6">
         <div className="min-w-0 flex-[999_1_640px] overflow-hidden rounded-card-lg border border-border bg-surface">
           <div
             role="tabpanel"
@@ -622,7 +622,7 @@ export function ArticleEditor({
                   href="https://creativecommons.org/licenses/by-sa/4.0/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-accent-text"
+                  className="text-accent-text underline underline-offset-4"
                 >
                   CC BY-SA 4.0
                 </a>
@@ -735,8 +735,11 @@ export function ArticleEditor({
                 stays under “Other approaches”.
               </li>
               <li>
-                You earn a <strong className="text-accent-text">Featured Author</strong> badge on
-                your profile.
+                You earn a{" "}
+                <strong className="text-accent-text underline underline-offset-4">
+                  Featured Author
+                </strong>{" "}
+                badge on your profile.
               </li>
             </ol>
           </section>
@@ -783,7 +786,7 @@ export function ArticleEditor({
             </dl>
           </section>
         </aside>
-      </main>
-    </>
+      </div>
+    </main>
   );
 }

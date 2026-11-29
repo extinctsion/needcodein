@@ -124,3 +124,13 @@ jobs:
       # The web app's database tests (`*.db.test.ts`), e.g. the review flow.
       - name: Web database tests
         run: pnpm --filter @needcode/web exec vitest run db.test
+
+      # axe checks on the launch pages, against a production build of the seeded database above.
+      - name: Build
+        run: pnpm build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+      - name: Install Chromium
+        run: pnpm --filter @needcode/web exec playwright install --with-deps chromium
+      - name: Accessibility checks
+        run: pnpm --filter @needcode/web test:a11y

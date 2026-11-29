@@ -155,7 +155,10 @@ export function ReportButton({
                 {notice.link ? (
                   <>
                     {" "}
-                    <NextLink href={notice.link.href} className="font-semibold text-accent-text">
+                    <NextLink
+                      href={notice.link.href}
+                      className="font-semibold text-accent-text underline underline-offset-4"
+                    >
                       {notice.link.label}
                     </NextLink>
                   </>
