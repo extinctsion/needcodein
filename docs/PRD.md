@@ -136,7 +136,7 @@ PUBLISHED ──admin──▶ ARCHIVED (hidden, never hard-deleted)
 - Accessibility target: WCAG 2.2 AA. Keyboard reachable, visible focus, 4.5:1 text contrast, 44px touch targets.
 - SEO: per-page metadata, Open Graph images, `sitemap.xml`, `robots.txt`, canonical URLs, and Article structured data (JSON-LD).
 - Brand assets and favicons from the design (`public/`).
-- **301 redirects** from the old analyzer URLs to the home page or matching tracks.
+- Old analyzer URLs are not redirected: the analyzer is retired and its pages return 404.
 - Legal pages: Terms, Privacy, Code of Conduct.
 - **Article licence:** all published article text is licensed **CC BY-SA 4.0**. The editor states this before submit, and every article page shows it in the footer with the author's name. The site's code stays MIT.
 
