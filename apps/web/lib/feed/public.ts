@@ -81,8 +81,8 @@ export async function getFeedShell(): Promise<{ feed: Feed; sidebar: FeedSidebar
   "use cache";
   cacheLife("minutes");
   cacheTag(articleTags.feed);
-  const db = getDb();
   try {
+    const db = getDb(); // inside the try: it throws when DATABASE_URL isn't set
     const [feed, sidebar] = await Promise.all([
       loadFeed(db, parseFeedQuery({})),
       loadFeedSidebar(db),
