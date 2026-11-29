@@ -57,8 +57,8 @@ Every model has a `cuid` string `id` unless noted; join tables use composite pri
 
 | Model | Notes |
 | --- | --- |
-| `Article` | `authorId`, optional `topicId` (null for standalone posts), `slug` unique per author, `title`, `coverUrl`, `bodyMarkdown`, `bodyHtml` (sanitised cache), `status`, `rankInTopic` (order among alternatives), `readingMinutes`, `submittedAt`, `publishedAt`, `archivedAt`, `searchVector`. Never hard-deleted: archive instead. |
-| `ArticleRevision` | An edit to a published article (`title`, `bodyMarkdown`, `status`, `updatedAt`, `submittedAt`). Starts as `DRAFT`; the live article is unchanged until it is approved. At most one open revision per article (partial unique index). |
+| `Article` | `authorId`, optional `topicId` (null for standalone posts), `slug` unique per author, `title`, `coverUrl`, `bodyMarkdown`, `bodyHtml` (sanitised cache), `status`, `rankInTopic` (order among alternatives), `readingMinutes`, `submittedAt`, `publishedAt`, `archivedAt`, `assigneeId` / `assignedAt` (reviewer assigned in the admin app; never shown publicly), `searchVector`. Never hard-deleted: archive instead. |
+| `ArticleRevision` | An edit to a published article (`title`, `bodyMarkdown`, `status`, `updatedAt`, `submittedAt`, `assigneeId` / `assignedAt`). Starts as `DRAFT`; the live article is unchanged until it is approved. At most one open revision per article (partial unique index). |
 | `ReviewNote` | A reviewer's `decision` and `note` on an article, optionally tied to a revision. |
 | `Tag`, `ArticleTag` | Tags (`slug` unique) and the article ↔ tag join. |
 
@@ -73,7 +73,7 @@ Article lifecycle (`ArticleStatus`): `DRAFT → SUBMITTED → IN_REVIEW → PUBL
 | `CommentLike`, `Bookmark` | Unique `(user, target)` pairs. |
 | `Follow` | `(followerId, followingId)`; self-follows are rejected. |
 | `TagFollow` | `(userId, tagId)`. |
-| `Notification` | `type`, `payload` JSON, `readAt`. Payloads must only hold data the recipient may see. |
+| `Notification` | `type`, `payload` JSON, `readAt`. Payloads must only hold data the recipient may see. `REVIEW_ASSIGNED` goes to a reviewer: `{ articleId, revisionId: string \| null, articleTitle, assignedById }` (`revisionId` set for edits). |
 
 ### Badges
 
@@ -89,6 +89,7 @@ Featuring an article and awarding its badge must happen **in one transaction**. 
 | Model | Notes |
 | --- | --- |
 | `Report` | `targetType` plus exactly one of `articleId` / `commentId`. `reason` (`SPAM`, `ABUSE`, `PLAGIARISM`, `OTHER`), `note`, `status`, `resolvedById`, `resolvedAt`. "One open report per user per target" is enforced in the app. |
+| `ReplyTemplate` | A saved review note shared by all reviewers: `title`, `body` (Markdown), optional `decision` to suggest it for, `createdById`. Managed and read only by the admin app. |
 | `AuditLog` | Written by the admin app: `actorId`, `action`, `targetType`, `targetId`, `before`/`after` JSON. |
 | `MediaAsset` | An image in R2: `ownerId`, `r2Key` (unique), `mime`, `bytes`, `width`, `height`, `confirmedAt` (null while the upload is pending; only confirmed assets may be used). See [`media.md`](media.md). |
 | `Redirect` | `fromPath` (unique) → `toPath`, for changed topic slugs and old analyzer URLs. |
@@ -122,4 +123,6 @@ erDiagram
   Topic ||--o{ TrackProgress : ""
   User ||--o{ Report : files
   User ||--o{ MediaAsset : uploads
+  User |o--o{ Article : "assigned to review"
+  User ||--o{ ReplyTemplate : writes
 ```

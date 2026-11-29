@@ -71,6 +71,10 @@ enum NotificationType {
   ARTICLE_COMMENT
   NEW_FOLLOWER
   FOLLOWED_AUTHOR_POSTED
+  /// Sent to a reviewer when a submission is assigned to them. Payload:
+  /// `{ articleId, revisionId: string | null, articleTitle, assignedById }`;
+  /// `revisionId` is set when the submission is an edit to a published article.
+  REVIEW_ASSIGNED
 }
 
 enum ReportTargetType {
@@ -118,24 +122,27 @@ model User {
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
-  sessions        Session[]
-  articles        Article[]       @relation("ArticleAuthor")
-  comments        Comment[]
-  reactions       Reaction[]
-  commentLikes    CommentLike[]
-  bookmarks       Bookmark[]
-  following       Follow[]        @relation("Follower")
-  followers       Follow[]        @relation("Following")
-  tagFollows      TagFollow[]
-  notifications   Notification[]
-  badges          UserBadge[]     @relation("BadgeRecipient")
-  badgesAwarded   UserBadge[]     @relation("BadgeAwarder")
-  trackProgress   TrackProgress[]
-  reviewNotes     ReviewNote[]
-  reports         Report[]        @relation("Reporter")
-  reportsResolved Report[]        @relation("ReportResolver")
-  auditLogs       AuditLog[]
-  mediaAssets     MediaAsset[]
+  sessions          Session[]
+  articles          Article[]         @relation("ArticleAuthor")
+  comments          Comment[]
+  reactions         Reaction[]
+  commentLikes      CommentLike[]
+  bookmarks         Bookmark[]
+  following         Follow[]          @relation("Follower")
+  followers         Follow[]          @relation("Following")
+  tagFollows        TagFollow[]
+  notifications     Notification[]
+  badges            UserBadge[]       @relation("BadgeRecipient")
+  badgesAwarded     UserBadge[]       @relation("BadgeAwarder")
+  trackProgress     TrackProgress[]
+  reviewNotes       ReviewNote[]
+  reports           Report[]          @relation("Reporter")
+  reportsResolved   Report[]          @relation("ReportResolver")
+  auditLogs         AuditLog[]
+  mediaAssets       MediaAsset[]
+  assignedArticles  Article[]         @relation("ArticleAssignee")
+  assignedRevisions ArticleRevision[] @relation("RevisionAssignee")
+  replyTemplates    ReplyTemplate[]
 }
 
 /// A signed-in browser. `id` is the SHA-256 hash of the cookie value, so a
@@ -220,12 +227,16 @@ model Article {
   submittedAt    DateTime?
   publishedAt    DateTime?
   archivedAt     DateTime?
+  /// Reviewer the submission is assigned to (admin only; never shown on the public site).
+  assigneeId     String?
+  assignedAt     DateTime?
   createdAt      DateTime                 @default(now())
   updatedAt      DateTime                 @updatedAt
   /// Generated column (title weight A, body weight B) with a GIN index; see the init migration.
   searchVector   Unsupported("tsvector")? @default(dbgenerated())
 
   author      User              @relation("ArticleAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  assignee    User?             @relation("ArticleAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   topic       Topic?            @relation("TopicArticles", fields: [topicId], references: [id], onDelete: SetNull)
   featuredIn  Topic?            @relation("FeaturedArticle")
   revisions   ArticleRevision[]
@@ -241,6 +252,7 @@ model Article {
   @@index([status, publishedAt(sort: Desc)])
   @@index([topicId, status, rankInTopic])
   @@index([authorId, status])
+  @@index([assigneeId, status])
   @@index([searchVector], type: Gin)
 }
 
@@ -258,11 +270,31 @@ model ArticleRevision {
   /// When the author last sent it for review.
   submittedAt  DateTime?
   reviewedAt   DateTime?
+  /// Reviewer the edit is assigned to (admin only; never shown on the public site).
+  assigneeId   String?
+  assignedAt   DateTime?
 
   article     Article      @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  assignee    User?        @relation("RevisionAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   reviewNotes ReviewNote[]
 
   @@index([articleId, status])
+  @@index([assigneeId, status])
+}
+
+/// A saved review note, shared by all reviewers and managed in the admin app.
+model ReplyTemplate {
+  id          String          @id @default(cuid())
+  title       String
+  /// Markdown note text, inserted into the review note.
+  body        String
+  /// Suggest this template only for one decision. Null: suggest for any.
+  decision    ReviewDecision?
+  createdById String
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Restrict)
 }
 
 /// A reviewer's decision and note on an article or one of its revisions.

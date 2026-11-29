@@ -6,7 +6,7 @@
 | **Companion repo** | `extinctsion/needcodeadmin` (private): admin panel at admin.needcode.in |
 | **Owner** | Adi (@extinctsion) |
 | **Status** | Draft for review |
-| **Last updated** | 2026-11-28 |
+| **Last updated** | 2026-11-29 |
 
 ---
 
@@ -158,8 +158,8 @@ The schema lives in this repo in `packages/db` and is published as **`@needcode/
 | `Session` | id (hashed), userId, expiresAt, userAgent, ip, app (`WEB` or `ADMIN`) |
 | `Track` | id, slug, title, description, position |
 | `Topic` | id, trackId, slug, title, summary, position, featuredArticleId (nullable, unique), needsBetterArticle |
-| `Article` | id, authorId, topicId?, slug, title, coverUrl, bodyMarkdown, bodyHtml (sanitized, cached), status, rankInTopic, readingMinutes, publishedAt, search vector |
-| `ArticleRevision` | id, articleId, bodyMarkdown, title, status, createdAt (pending edits to live articles) |
+| `Article` | id, authorId, topicId?, slug, title, coverUrl, bodyMarkdown, bodyHtml (sanitized, cached), status, rankInTopic, readingMinutes, publishedAt, assigneeId?, assignedAt, search vector |
+| `ArticleRevision` | id, articleId, bodyMarkdown, title, status, assigneeId?, assignedAt, createdAt (pending edits to live articles) |
 | `Tag`, `ArticleTag`, `TagFollow` | tags and who follows them |
 | `Comment` | id, articleId, authorId, parentId?, body, hiddenAt, deletedAt |
 | `Reaction` | userId, articleId, type (`LIKE`, `INSIGHTFUL`); unique on all three |
@@ -168,6 +168,7 @@ The schema lives in this repo in `packages/db` and is published as **`@needcode/
 | `Badge`, `UserBadge` | badge definitions; awards with articleId? and awardedById |
 | `TrackProgress` | userId, topicId, completedAt |
 | `ReviewNote` | id, articleId, reviewerId, note, decision, createdAt |
+| `ReplyTemplate` | id, title, body, decision?, createdById, createdAt, updatedAt (saved review notes, admin app only) |
 | `Report` | id, reporterId, target type and id, reason, status |
 | `AuditLog` | id, actorId, action, target, before/after JSON, createdAt (written by the admin app) |
 | `MediaAsset` | id, ownerId, r2Key, mime, bytes, width, height |
@@ -176,6 +177,8 @@ Rules enforced in the database where possible:
 - One featured article per topic (unique `featuredArticleId`).
 - Unique reactions, bookmarks and follows.
 - Featuring an article and awarding its badge happen in **one transaction**.
+
+Reviewer assignments (`assigneeId`) and reply templates are admin-only data: public queries never select them.
 
 ## 8. Architecture
 

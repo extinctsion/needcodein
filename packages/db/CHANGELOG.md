@@ -4,6 +4,14 @@ All notable changes to `@needcode/db`. Versions follow the rules in [`docs/db-pa
 
 ## Unreleased
 
+## 0.3.0 - 2026-11-29
+
+Schema for saved reply templates (admin #21) and reviewer assignment (admin #22). Migration `20261129150000_review_assignment_reply_templates`; every new column is nullable, so existing rows are untouched.
+
+- `ReplyTemplate` model: `title`, `body` (Markdown note text), optional `decision` (`ReviewDecision`) to suggest it for one decision, `createdById` (→ `User`, restrict), `createdAt`, `updatedAt`. Shared by all reviewers.
+- `Article.assigneeId` / `assignedAt` and `ArticleRevision.assigneeId` / `assignedAt`: the reviewer a submission or edit is assigned to (→ `User`, set null). Indexed on `(assigneeId, status)` for "Assigned to me". Admin-only data: the public site never reads it.
+- `NotificationType.REVIEW_ASSIGNED`, sent to the assigned reviewer. Payload: `{ articleId, revisionId: string | null, articleTitle, assignedById }`. **Adding the enum value can break an exhaustive `switch` on `NotificationType`.**
+
 ## 0.2.0 - 2026-11-29
 
 **Breaking for the admin app:** new revisions start as `DRAFT`, not `PENDING`. The review queue must list `PENDING` revisions only, or it will show authors' unsent drafts.
