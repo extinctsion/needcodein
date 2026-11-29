@@ -30,3 +30,8 @@ coverage/
 
 # generated Prisma client (run `pnpm db:generate`)
 packages/db/src/generated/
+
+# playwright
+test-results/
+playwright-report/
+apps/web/e2e/.auth/

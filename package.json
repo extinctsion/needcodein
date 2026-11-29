@@ -14,6 +14,7 @@
     "lint": "pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
+    "test:a11y": "pnpm --filter @needcode/web test:a11y",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:validate": "pnpm -r --if-present prisma:validate",

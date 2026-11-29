@@ -2,7 +2,7 @@ import NextLink from "next/link";
 import { BellIcon, SearchIcon } from "@/components/icons";
 import { LogoMark, Wordmark } from "@/components/logo";
 import { SearchInput } from "@/components/search-input";
-import { Avatar, ButtonLink, buttonClasses } from "@/components/ui";
+import { Avatar, ButtonLink, buttonClasses, initials } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { routes } from "@/lib/routes";
 
@@ -102,7 +102,13 @@ export function SiteHeader({
               </NextLink>
               <NextLink
                 href={user.username ? routes.profile(user.username) : routes.onboarding}
-                aria-label={user.username ? "Your profile" : "Choose a username"}
+                // Without a photo the avatar shows initials, so the name includes them (WCAG 2.5.3).
+                aria-label={[
+                  user.avatarUrl ? null : initials(user.name),
+                  user.username ? "Your profile" : "Choose a username",
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
                 className="flex size-11 items-center justify-center rounded-full"
               >
                 <Avatar name={user.name} src={user.avatarUrl} size="lg" tone="accent" />

@@ -8,7 +8,7 @@ import { TableOfContents } from "@/components/article/table-of-contents";
 import { AwardIcon } from "@/components/icons";
 import { TopicComplete } from "@/components/track-progress";
 import { MarkdownBody } from "@/components/markdown";
-import { Avatar, BadgePill, Card } from "@/components/ui";
+import { Avatar, BadgePill, Card, Link } from "@/components/ui";
 import type { ArticleCardData, ArticlePage } from "@/lib/articles/public";
 import { routes } from "@/lib/routes";
 import { articleImage, articleJsonLd } from "@/lib/seo";
@@ -104,13 +104,8 @@ export function ArticleView({ article }: { article: ArticlePage }) {
               <AwardIcon size={16} aria-hidden="true" />
               <span>
                 <strong>Featured article</strong> for the topic{" "}
-                <NextLink
-                  href={routes.topic(topic.track.slug, topic.slug)}
-                  className="text-accent-text"
-                >
-                  {topic.title}
-                </NextLink>{" "}
-                · picked by the needcode team
+                <Link href={routes.topic(topic.track.slug, topic.slug)}>{topic.title}</Link> ·
+                picked by the needcode team
               </span>
             </p>
           ) : null}
@@ -172,14 +167,13 @@ export function ArticleView({ article }: { article: ArticlePage }) {
 
             <footer className="border-t border-border pt-5 text-[13px] leading-relaxed text-muted">
               Text by {author.name}, licensed under{" "}
-              <a
+              <Link
                 href="https://creativecommons.org/licenses/by-sa/4.0/"
                 rel="license noopener noreferrer"
                 target="_blank"
-                className="text-accent-text"
               >
                 CC BY-SA 4.0
-              </a>
+              </Link>
               . You may share and adapt it with credit to the author, under the same licence.
             </footer>
           </div>

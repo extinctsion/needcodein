@@ -15,7 +15,7 @@ import {
 import NextLink from "next/link";
 import { ArticleHeader } from "@/components/article/article-header";
 import { MarkdownBody } from "@/components/markdown";
-import { Button, Loading, SkeletonText, controlClasses } from "@/components/ui";
+import { Button, Link, Loading, SkeletonText, controlClasses } from "@/components/ui";
 import {
   BODY_MAX_LENGTH,
   REVISION_STATUS_LABELS,
@@ -618,14 +618,13 @@ export function ArticleEditor({
 
               <p className="m-0 rounded-control bg-sunk px-4 py-3 text-[13px] leading-relaxed text-muted">
                 When it&apos;s published, your article&apos;s text is shared under{" "}
-                <a
+                <Link
                   href="https://creativecommons.org/licenses/by-sa/4.0/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-accent-text"
                 >
                   CC BY-SA 4.0
-                </a>
+                </Link>
                 : anyone may reuse it with credit to you, under the same licence. Only submit
                 writing you have the right to share.
               </p>

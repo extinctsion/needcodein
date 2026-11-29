@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { GoogleIcon } from "@/components/icons";
 import { getDb } from "@needcode/db";
-import { Button, Card, Select, buttonClasses } from "@/components/ui";
+import { Button, Card, Link, Select, buttonClasses } from "@/components/ui";
 import { safeNextPath } from "@/lib/auth/cookies";
 import { isDevLoginEnabled } from "@/lib/auth/dev-login";
 import { getCurrentUser } from "@/lib/auth/server";
@@ -137,15 +137,8 @@ function SignedOut({ next, error }: { next: string; error?: string }) {
         Continue with Google
       </a>
       <p className="text-sm text-muted">
-        By continuing you agree to our{" "}
-        <a href={routes.terms} className="text-accent-text">
-          Terms
-        </a>{" "}
-        and{" "}
-        <a href={routes.privacy} className="text-accent-text">
-          Privacy policy
-        </a>
-        .
+        By continuing you agree to our <Link href={routes.terms}>Terms</Link> and{" "}
+        <Link href={routes.privacy}>Privacy policy</Link>.
       </p>
     </>
   );

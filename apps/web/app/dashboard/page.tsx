@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import NextLink from "next/link";
 import { Suspense } from "react";
 import { getDb } from "@needcode/db";
-import { BadgePill, ButtonLink, Card, SkeletonCardList, TagChip } from "@/components/ui";
+import { BadgePill, ButtonLink, Card, Link, SkeletonCardList, TagChip } from "@/components/ui";
 import {
   DASHBOARD_FILTERS,
   DASHBOARD_LIMIT,
@@ -114,10 +114,7 @@ async function MyArticles({
 
       {articles.length === 0 ? (
         <p className="m-0 text-muted">
-          Nothing here.{" "}
-          <NextLink href={routes.dashboard} className="text-accent-text">
-            Show all articles
-          </NextLink>
+          Nothing here. <Link href={routes.dashboard}>Show all articles</Link>
         </p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-4 p-0">

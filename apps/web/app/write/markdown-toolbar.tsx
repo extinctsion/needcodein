@@ -10,10 +10,10 @@ type Tool = { action: ToolbarAction; label: string; text: string; shortcut?: str
 const TOOLS: Tool[] = [
   { action: "bold", label: "Bold", text: "B", shortcut: "B" },
   { action: "italic", label: "Italic", text: "I", shortcut: "I" },
-  { action: "heading", label: "Heading", text: "H2" },
+  { action: "heading", label: "H2 heading", text: "H2" },
   { action: "link", label: "Link", text: "link", shortcut: "K" },
   { action: "code", label: "Code", text: "</>", shortcut: "E" },
-  { action: "image", label: "Upload an image", text: "img" },
+  { action: "image", label: "Upload an image", text: "image" },
   { action: "mermaid", label: "Mermaid diagram", text: "mermaid" },
 ];
 
@@ -84,7 +84,7 @@ export function MarkdownToolbar({
           onClick={() => onAction(tool.action)}
           className="h-11 min-w-11 cursor-pointer rounded-lg border-0 bg-transparent px-2.5 font-mono text-sm font-medium text-text hover:bg-surface"
         >
-          {tool.action === "image" && busy ? "img…" : tool.text}
+          {tool.action === "image" && busy ? "image…" : tool.text}
         </button>
       ))}
     </div>

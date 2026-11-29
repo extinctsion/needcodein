@@ -6,7 +6,7 @@ import { getDb } from "@needcode/db";
 import { Follow } from "@/components/follow";
 import { AwardIcon } from "@/components/icons";
 import { ProgressBar } from "@/components/track-progress";
-import { Avatar, BadgePill, ButtonLink, Card, SkeletonCardList } from "@/components/ui";
+import { Avatar, BadgePill, ButtonLink, Card, Link, SkeletonCardList } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/server";
 import { cn } from "@/lib/cn";
 import {
@@ -207,13 +207,15 @@ function Badges({ badges }: { badges: ProfileBadge[] }) {
               className={cn(
                 "flex flex-col items-center gap-2 rounded-card border p-[18px] text-center",
                 featured ? "border-accent bg-accent-soft" : "border-border bg-surface",
-                !earned && "opacity-60",
+                // Not opacity on the card: faded text would fail 4.5:1 contrast.
+                !earned && "border-dashed",
               )}
             >
               <span
                 aria-hidden="true"
                 className={cn(
                   "flex size-12 items-center justify-center rounded-full",
+                  !earned && "opacity-50",
                   featured ? "bg-accent text-on-accent" : "bg-sunk text-text",
                 )}
               >
@@ -350,11 +352,7 @@ async function CommentList({ profile }: { profile: Profile }) {
         <li key={comment.id}>
           <Card as="article" className="flex flex-col gap-2 px-6 py-5">
             <p className="m-0 text-sm text-muted">
-              On{" "}
-              <NextLink href={`${comment.article.href}#comments`} className="text-accent-text">
-                {comment.article.title}
-              </NextLink>{" "}
-              ·{" "}
+              On <Link href={`${comment.article.href}#comments`}>{comment.article.title}</Link> ·{" "}
               <time dateTime={comment.createdAt}>
                 {formatDate(comment.createdAt, { day: "numeric", month: "short", year: "numeric" })}
               </time>

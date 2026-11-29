@@ -42,6 +42,7 @@ Full steps, including a Neon branch instead of Docker: [docs/local-setup.md](doc
 | `pnpm lint` | ESLint |
 | `pnpm typecheck` | TypeScript in strict mode |
 | `pnpm test` | Vitest unit tests |
+| `pnpm test:a11y` | axe accessibility checks in a browser (needs `pnpm build` and a seeded database, see [docs/accessibility.md](docs/accessibility.md)) |
 | `pnpm format` | Format code with Prettier |
 | `pnpm format:check` | Check formatting without writing |
 | `pnpm db:validate` / `pnpm db:generate` | Validate the Prisma schema / generate the client |

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import NextLink from "next/link";
 import { Suspense } from "react";
 import { getDb } from "@needcode/db";
-import { Card, Loading, Skeleton } from "@/components/ui";
+import { Card, Link, Loading, Skeleton } from "@/components/ui";
 import { requireOnboardedUserOrRedirect } from "@/lib/auth/server";
 import { routes } from "@/lib/routes";
 import { DeleteAccountForm } from "./delete-account-form";
@@ -52,11 +51,8 @@ async function SettingsBody() {
   return (
     <>
       <p className="m-0 text-[15px] text-muted">
-        Shown on{" "}
-        <NextLink href={routes.profile(user.username)} className="text-accent-text">
-          your profile
-        </NextLink>{" "}
-        as @{user.username}. Usernames can&apos;t be changed yet.
+        Shown on <Link href={routes.profile(user.username)}>your profile</Link> as @{user.username}.
+        Usernames can&apos;t be changed yet.
       </p>
       <SettingsForm initial={initial} />
       <DeleteAccountForm username={user.username} />
