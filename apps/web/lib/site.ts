@@ -10,7 +10,7 @@ export const OG_IMAGE = {
   alt: "needcode: system design and DSA, written by the community",
 } as const;
 
-export const PRODUCTION_URL = "https://needcodein.netlify.app";
+export const PRODUCTION_URL = "https://needcode.in";
 const DEFAULT_SITE_URL = "http://localhost:3000";
 
 function parseHttpUrl(raw: string | undefined): URL | undefined {
@@ -29,7 +29,7 @@ function parseHttpUrl(raw: string | undefined): URL | undefined {
  * Absolute base URL for metadata (Open Graph images, canonical links). First valid http(s) URL of:
  * 1. `APP_URL`, set by us.
  * 2. On Netlify deploy previews and branch deploys, `DEPLOY_PRIME_URL`, so previews link to themselves.
- * 3. On Netlify, `URL`: the site's main address (https://needcodein.netlify.app today).
+ * 3. On Netlify, `URL`: the site's main address (https://needcode.in, the primary domain).
  * 4. `http://localhost:3000`.
  */
 export function siteUrl(env: Record<string, string | undefined> = process.env): URL {

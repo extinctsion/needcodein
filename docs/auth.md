@@ -100,7 +100,7 @@ State-changing auth routes are POST only and check that `Origin` matches the sit
 ## Setting up Google
 
 1. Google Cloud Console → APIs & Services → Credentials → **Create OAuth client ID** → Web application.
-2. Authorised redirect URIs: `http://localhost:3000/api/auth/google/callback` for development, `https://<site>/api/auth/google/callback` for production.
+2. Authorised redirect URIs: `http://localhost:3000/api/auth/google/callback` for development, `https://<site>/api/auth/google/callback` for production. The current list is in [`deployment.md`](deployment.md#google-oauth-redirect-uris).
 3. Put the client ID and secret in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (see `.env.example`).
 
 `GOOGLE_REDIRECT_URI` is optional. Without it the callback URL is built from the site URL (`APP_URL`, or Netlify's deploy URL), which is what deploy previews need. Google does not accept wildcard redirect URIs, so a preview can only finish Google sign-in if its URL is added to the dev client; otherwise use the [dev login](#dev-login) locally.
