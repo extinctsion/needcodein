@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import NextLink from "next/link";
 import { ArticleHeader } from "@/components/article/article-header";
+import { Comments } from "@/components/article/comments";
 import { ReactionBar } from "@/components/article/reaction-bar";
 import { TableOfContents } from "@/components/article/table-of-contents";
 import { AwardIcon } from "@/components/icons";
@@ -195,6 +196,8 @@ export function ArticleView({ article }: { article: ArticlePage }) {
             )}
           </section>
         ) : null}
+
+        <Comments articleId={article.id} href={article.href} />
       </div>
 
       <aside className="flex min-w-0 flex-[1_1_280px] flex-col gap-4 lg:sticky lg:top-4">

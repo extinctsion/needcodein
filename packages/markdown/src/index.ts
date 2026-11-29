@@ -82,3 +82,5 @@ export async function renderMarkdown(
     hasMermaid,
   };
 }
+
+export { commentSanitizeSchema, renderCommentMarkdown } from "./comment";

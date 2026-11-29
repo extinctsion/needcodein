@@ -1,6 +1,6 @@
 # Article page
 
-The public page for a published article, at **`/@username/slug`**. PRD §5.3, issue #18, designs `article-*` in [`design/`](design/README.md). Comments (#24) and Follow (#27) are added to this page by their own issues.
+The public page for a published article, at **`/@username/slug`**. PRD §5.3, issue #18, designs `article-*` in [`design/`](design/README.md). Follow (#27) is added to this page by its own issue.
 
 Code: `apps/web/app/u/[username]/[slug]/page.tsx` and `apps/web/lib/articles/public.ts`.
 
@@ -35,6 +35,31 @@ Share uses the Web Share API where there is one (mostly phones), otherwise copie
 
 Reacting doesn't revalidate the page cache: only the bar's numbers are live, and the "Other approaches" card counts can lag (PRD §5.3 allows that).
 
+## Comments
+
+Threaded comments with one level of replies (PRD §5.6, issue #24), under "Other approaches". Code: `components/article/comments.tsx`, `lib/articles/comments.ts` and the routes below.
+
+Like reactions, the thread loads in the browser, since the page is cached for everyone. **Every change answers with the article's fresh thread**, so the client just replaces its copy:
+
+| Request | Does | Limits |
+| --- | --- | --- |
+| `GET /api/articles/{id}/comments` | `{ comments, count, signedIn }`. Public, `no-store`. 404 unless published | |
+| `POST /api/articles/{id}/comments` with `{ "body", "parentId"? }` | posts a comment, or a reply to a top-level comment; 201 | `comment` policy (10 a minute) |
+| `PATCH /api/comments/{id}` with `{ "body" }` | edits your own comment, marks it edited | `comment` policy |
+| `DELETE /api/comments/{id}` | deletes your own comment (repeat-safe) | |
+| `POST /api/comments/{id}/like` with `{ "on": true \| false }` | sets your like (repeat-safe, `ON CONFLICT DO NOTHING`) | `reaction` policy |
+
+All writes need a username (401/403 otherwise) and are same-origin only (`proxy.ts`). Errors are `{ error, message }`: `empty`/`too_long`/`bad_parent` 400, `not_yours` 403, `not_found` 404, `not_editable` 409. Comments are at most 5,000 characters.
+
+- **Rendering:** `renderCommentMarkdown()` from `@needcode/markdown` on each read (bold, italic, code, links; see [markdown.md](markdown.md#comments)). The raw Markdown is only sent back for the reader's own comments, to fill the edit box.
+- **One level:** a reply's parent must be a visible top-level comment on the same article.
+- **Deleting** is a soft delete (`deletedAt`). A deleted comment with replies shows "This comment was deleted." and its replies stay readable; one without replies disappears.
+- **Hidden** comments (`hiddenAt`, set by moderators in the admin app) show "This comment was hidden by a moderator." with no author or body, and can't be liked, edited or replied to.
+- **Deleted accounts** show as "Deleted user" with no profile link. Banned users count as signed out, so they can't comment.
+- `count` is the number of visible comments.
+
+The whole thread loads at once; add paging if an article reaches thousands of comments.
+
 ## Who can see it
 
 Only `PUBLISHED` articles. Drafts, articles in review, rejected and archived ones show the not-found page with `noindex`, the same as an address that doesn't exist, so nothing about unpublished work leaks.
@@ -61,7 +86,7 @@ The tag helpers are `articleTags` in `lib/articles/public.ts`. Reaction counts o
 
 ## Tests
 
-`lib/articles/public.db.test.ts` (real database, CI's database job): only published articles are shown, username matching, deleted authors, other approaches and their order, next in track, badges, cache tags. `lib/articles/excerpt.test.ts` covers the meta description. `lib/articles/reactions.db.test.ts` covers counts, idempotency and races; `app/api/articles/[id]/reactions/route.test.ts` covers auth, rate limiting and validation.
+`lib/articles/public.db.test.ts` (real database, CI's database job): only published articles are shown, username matching, deleted authors, other approaches and their order, next in track, badges, cache tags. `lib/articles/excerpt.test.ts` covers the meta description. `lib/articles/comments.db.test.ts` covers threading, deleted parents, hidden comments, likes, edits and XSS; `app/api/articles/[id]/comments/route.test.ts` covers auth, rate limiting and validation. `lib/articles/reactions.db.test.ts` covers counts, idempotency and races; `app/api/articles/[id]/reactions/route.test.ts` covers auth, rate limiting and validation.
 
 ## Possible next steps
 
