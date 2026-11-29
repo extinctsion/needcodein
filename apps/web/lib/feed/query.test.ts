@@ -24,6 +24,7 @@ describe("parseFeedQuery", () => {
     });
     expect(parseFeedQuery({ page: "999" }).page).toBe(MAX_PAGE);
     expect(parseFeedQuery({ sort: ["latest", "top"] }).sort).toBe("latest");
+    expect(parseFeedQuery({ sort: "following" }).sort).toBe("following");
   });
 });
 

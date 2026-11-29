@@ -3,6 +3,7 @@ import NextLink from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getDb } from "@needcode/db";
+import { FollowControl } from "@/components/follow-control";
 import { AwardIcon } from "@/components/icons";
 import { Avatar, BadgePill, ButtonLink, Card, SkeletonCardList } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/server";
@@ -127,7 +128,7 @@ function ProfileHeader({ profile }: { profile: Profile }) {
         ))}
       </ul>
       <Suspense fallback={null}>
-        <OwnerActions profileId={profile.id} />
+        <ProfileActions profile={profile} />
       </Suspense>
       <dl className="m-0 mt-2 flex w-full flex-wrap justify-center gap-3">
         {stats.map((stat) => (
@@ -146,14 +147,23 @@ function ProfileHeader({ profile }: { profile: Profile }) {
   );
 }
 
-/** "Edit profile" for the profile's owner. Follow (#27) will sit here for everyone else. */
-async function OwnerActions({ profileId }: { profileId: string }) {
+/** "Edit profile" for the owner, Follow for everyone else. */
+async function ProfileActions({ profile }: { profile: Profile }) {
   const viewer = await getCurrentUser().catch(() => null);
-  if (viewer?.id !== profileId) return null;
+  if (viewer?.id === profile.id) {
+    return (
+      <ButtonLink href={routes.settings} variant="secondary">
+        Edit profile
+      </ButtonLink>
+    );
+  }
   return (
-    <ButtonLink href={routes.settings} variant="secondary">
-      Edit profile
-    </ButtonLink>
+    <FollowControl
+      kind="user"
+      target={profile.username}
+      label={profile.name}
+      returnTo={routes.profile(profile.username)}
+    />
   );
 }
 
