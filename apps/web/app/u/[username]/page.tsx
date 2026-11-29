@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { getDb } from "@needcode/db";
 import { Follow } from "@/components/follow";
 import { AwardIcon } from "@/components/icons";
+import { ProgressBar } from "@/components/track-progress";
 import { Avatar, BadgePill, ButtonLink, Card, SkeletonCardList } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/server";
 import { cn } from "@/lib/cn";
@@ -18,6 +19,7 @@ import {
   type ProfilePost,
 } from "@/lib/profile/public";
 import { routes } from "@/lib/routes";
+import { trackProgress } from "@/lib/tracks/progress";
 
 // The public profile, at /@username (rewritten here by next.config.ts). Header and badges are
 // cached; the tabs stream in because Bookmarks depends on who is looking. See docs/profile.md.
@@ -68,6 +70,9 @@ export default async function ProfilePage({
       <div className="mx-auto -mt-16 box-border flex w-full max-w-[1000px] flex-col gap-6 px-4 pb-16 sm:px-6">
         <ProfileHeader profile={profile} />
         {profile.badges.length > 0 ? <Badges badges={profile.badges} /> : null}
+        <Suspense fallback={null}>
+          <LearningProgress profile={profile} />
+        </Suspense>
         <Suspense fallback={<SkeletonCardList label="Loading posts…" />}>
           <ProfileTabs profile={profile} searchParams={searchParams} />
         </Suspense>
@@ -164,6 +169,25 @@ async function ProfileActions({ profile }: { profile: Profile }) {
       name={profile.name}
       returnTo={routes.profile(profile.username)}
     />
+  );
+}
+
+/** Track progress, shown only to the profile's owner, like bookmarks. Checked on the server. */
+async function LearningProgress({ profile }: { profile: Profile }) {
+  const viewer = await getCurrentUser().catch(() => null);
+  if (viewer?.id !== profile.id) return null;
+  const tracks = await trackProgress(getDb(), profile.id);
+  if (tracks.length === 0) return null;
+  return (
+    <Card size="lg" as="section" aria-labelledby="progress-heading" className="flex flex-col gap-3">
+      <h2 id="progress-heading" className="m-0 text-2xl">
+        Learning progress
+      </h2>
+      <p className="m-0 text-sm text-muted">Only you can see this.</p>
+      {tracks.map((track) => (
+        <ProgressBar key={track.href} summary={track} linked />
+      ))}
+    </Card>
   );
 }
 

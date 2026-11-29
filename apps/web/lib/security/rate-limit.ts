@@ -27,6 +27,8 @@ export const RATE_LIMITS = {
   reaction: { limit: 60, windowSeconds: 60 },
   /** Following or unfollowing a person or tag. Per user. */
   follow: { limit: 30, windowSeconds: 60 },
+  /** Marking a learning-track topic complete or not. Per user. */
+  progress: { limit: 60, windowSeconds: 60 },
   /** Reporting an article or comment. Per user. */
   report: { limit: 10, windowSeconds: 60 * 60 },
   /** Asking for a presigned upload URL. Per user. */

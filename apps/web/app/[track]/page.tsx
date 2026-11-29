@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import NextLink from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { ViewerTrackProgress } from "@/components/track-progress";
 import { Card } from "@/components/ui";
 import { getTrackPage, trackParams, type TrackPage } from "@/lib/tracks/public";
 import { routes } from "@/lib/routes";
@@ -53,6 +55,9 @@ export default async function TrackPageRoute({ params }: { params: Params }) {
         {track.description ? (
           <p className="m-0 text-lg leading-relaxed text-muted">{track.description}</p>
         ) : null}
+        <Suspense fallback={null}>
+          <ViewerTrackProgress trackId={track.id} />
+        </Suspense>
       </header>
 
       {track.topics.length > 0 ? (
