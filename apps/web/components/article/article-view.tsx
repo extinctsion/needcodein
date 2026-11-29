@@ -11,13 +11,18 @@ import { MarkdownBody } from "@/components/markdown";
 import { Avatar, BadgePill, Card } from "@/components/ui";
 import type { ArticleCardData, ArticlePage } from "@/lib/articles/public";
 import { routes } from "@/lib/routes";
-import { OG_IMAGE } from "@/lib/site";
+import { articleImage, articleJsonLd } from "@/lib/seo";
+import { siteUrl } from "@/lib/site";
 
 /** Metadata for an article. The canonical address is always /@username/slug. */
 export function articleMetadata(article: ArticlePage | null): Metadata {
   if (!article) return { title: "Article not found", robots: { index: false } };
   const description = article.description || `${article.title}, on needcode.`;
-  const images = article.coverUrl ? [{ url: article.coverUrl }] : [OG_IMAGE];
+  const images = [
+    article.coverUrl
+      ? { url: article.coverUrl }
+      : { url: articleImage(article), width: 1200, height: 630, alt: article.title },
+  ];
   return {
     title: article.title,
     description,
@@ -88,6 +93,10 @@ export function ArticleView({ article }: { article: ArticlePage }) {
 
   return (
     <main className="mx-auto box-border flex w-full max-w-page flex-wrap items-start gap-6 px-4 pt-6 pb-18 sm:px-6">
+      {/* A text child, not innerHTML: React escapes "</script" inside it, and the JSON stays valid. */}
+      <script type="application/ld+json">
+        {JSON.stringify(articleJsonLd(article, siteUrl()))}
+      </script>
       <div className="flex min-w-0 flex-[999_1_640px] flex-col gap-6">
         <article className="overflow-hidden rounded-card-lg border border-border bg-surface">
           {topic?.featured ? (
