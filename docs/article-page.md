@@ -38,6 +38,7 @@ The cache is refreshed by tag. **Whatever changes public content must revalidate
 | `article-path:<username>/<slug>` | an article is **first published** at that address (a visit before then cached "not found") |
 | `topic:<topicId>` | the topic's featured article changes, or an article joins or leaves the topic, or `rankInTopic` changes |
 | `track:<trackId>` | topics are added, removed or reordered, or a topic's featured article changes ("Next in track") |
+| `track-path:<slug>`, `topic-path:<track>/<topic>` | a track or topic is created at an address that was visited before (see [tracks.md](tracks.md)) |
 | `user:<userId>` | the author's name, avatar, bio or location changes, they earn a badge, or the account is deleted |
 
 The tag helpers are `articleTags` in `lib/articles/public.ts`. Reaction counts on the "Other approaches" cards can lag until one of these is revalidated (PRD §5.3 allows that).
