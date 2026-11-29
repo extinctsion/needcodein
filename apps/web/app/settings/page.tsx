@@ -53,7 +53,10 @@ async function SettingsBody() {
     <>
       <p className="m-0 text-[15px] text-muted">
         Shown on{" "}
-        <NextLink href={routes.profile(user.username)} className="text-accent-text">
+        <NextLink
+          href={routes.profile(user.username)}
+          className="text-accent-text underline underline-offset-4"
+        >
           your profile
         </NextLink>{" "}
         as @{user.username}. Usernames can&apos;t be changed yet.

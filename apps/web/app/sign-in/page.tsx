@@ -138,11 +138,11 @@ function SignedOut({ next, error }: { next: string; error?: string }) {
       </a>
       <p className="text-sm text-muted">
         By continuing you agree to our{" "}
-        <a href={routes.terms} className="text-accent-text">
+        <a href={routes.terms} className="text-accent-text underline underline-offset-4">
           Terms
         </a>{" "}
         and{" "}
-        <a href={routes.privacy} className="text-accent-text">
+        <a href={routes.privacy} className="text-accent-text underline underline-offset-4">
           Privacy policy
         </a>
         .

@@ -126,7 +126,11 @@ function ProfileHeader({ profile }: { profile: Profile }) {
         </li>
         {profile.links.map((link) => (
           <li key={link.href}>
-            <a href={link.href} rel="me nofollow ugc noopener" className="text-accent-text">
+            <a
+              href={link.href}
+              rel="me nofollow ugc noopener"
+              className="text-accent-text underline underline-offset-4"
+            >
               {link.label}
             </a>
           </li>
@@ -207,7 +211,8 @@ function Badges({ badges }: { badges: ProfileBadge[] }) {
               className={cn(
                 "flex flex-col items-center gap-2 rounded-card border p-[18px] text-center",
                 featured ? "border-accent bg-accent-soft" : "border-border bg-surface",
-                !earned && "opacity-60",
+                // Not the whole card: faded text would fail 4.5:1 contrast.
+                !earned && "border-dashed",
               )}
             >
               <span
@@ -215,6 +220,7 @@ function Badges({ badges }: { badges: ProfileBadge[] }) {
                 className={cn(
                   "flex size-12 items-center justify-center rounded-full",
                   featured ? "bg-accent text-on-accent" : "bg-sunk text-text",
+                  !earned && "opacity-60",
                 )}
               >
                 <AwardIcon size={24} />
@@ -351,7 +357,10 @@ async function CommentList({ profile }: { profile: Profile }) {
           <Card as="article" className="flex flex-col gap-2 px-6 py-5">
             <p className="m-0 text-sm text-muted">
               On{" "}
-              <NextLink href={`${comment.article.href}#comments`} className="text-accent-text">
+              <NextLink
+                href={`${comment.article.href}#comments`}
+                className="text-accent-text underline underline-offset-4"
+              >
                 {comment.article.title}
               </NextLink>{" "}
               ·{" "}

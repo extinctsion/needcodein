@@ -115,7 +115,10 @@ async function MyArticles({
       {articles.length === 0 ? (
         <p className="m-0 text-muted">
           Nothing here.{" "}
-          <NextLink href={routes.dashboard} className="text-accent-text">
+          <NextLink
+            href={routes.dashboard}
+            className="text-accent-text underline underline-offset-4"
+          >
             Show all articles
           </NextLink>
         </p>

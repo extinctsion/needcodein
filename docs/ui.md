@@ -55,6 +55,20 @@ Layout pieces: `SiteHeader` (takes the signed-in `user` and unread count; shows 
 
 Every interactive element is at least 44px tall, has a visible focus ring, and is a real `<button>` or `<a>`.
 
+Links inside a sentence use `Link` (or the same `underline underline-offset-4` classes): colour alone is not enough to tell them from the text around them. Don't fade whole blocks of text with `opacity`; muted text is already at the 4.5:1 limit.
+
+### Accessibility checks
+
+`apps/web/e2e/a11y.spec.ts` runs [axe](https://github.com/dequelabs/axe-core) (WCAG 2.2 A and AA rules) on the launch pages in light and dark themes, signed out and signed in as the seeded writer `riya`, against a production build. CI runs it in the database job and fails on any violation. Locally, with a seeded database:
+
+```bash
+pnpm build
+pnpm --filter @needcode/web exec playwright install chromium   # once
+pnpm --filter @needcode/web test:a11y
+```
+
+When you add a page, add its path to the lists at the top of the spec.
+
 ## Brand assets and metadata
 
 - The brand pack from [`design/brand/`](design/brand/README.md) is copied into `apps/web/public/` (logos, wordmarks, favicons, app icons, `site.webmanifest`, `og-image.png`). Edit the source in `docs/design/brand` and copy it over, so both stay the same.

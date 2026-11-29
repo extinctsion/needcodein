@@ -96,7 +96,10 @@ export function Comments({ articleId, href }: { articleId: string; href: string 
         />
       ) : thread ? (
         <p className="m-0 text-[15px] text-muted">
-          <NextLink href={signIn} className="font-semibold text-accent-text">
+          <NextLink
+            href={signIn}
+            className="font-semibold text-accent-text underline underline-offset-4"
+          >
             Sign in
           </NextLink>{" "}
           to join the discussion.
@@ -110,7 +113,10 @@ export function Comments({ articleId, href }: { articleId: string; href: string 
             {notice.link ? (
               <>
                 {" "}
-                <NextLink href={notice.link.href} className="font-semibold text-accent-text">
+                <NextLink
+                  href={notice.link.href}
+                  className="font-semibold text-accent-text underline underline-offset-4"
+                >
                   {notice.link.label}
                 </NextLink>
               </>

@@ -106,7 +106,7 @@ export function ArticleView({ article }: { article: ArticlePage }) {
                 <strong>Featured article</strong> for the topic{" "}
                 <NextLink
                   href={routes.topic(topic.track.slug, topic.slug)}
-                  className="text-accent-text"
+                  className="text-accent-text underline underline-offset-4"
                 >
                   {topic.title}
                 </NextLink>{" "}
@@ -176,7 +176,7 @@ export function ArticleView({ article }: { article: ArticlePage }) {
                 href="https://creativecommons.org/licenses/by-sa/4.0/"
                 rel="license noopener noreferrer"
                 target="_blank"
-                className="text-accent-text"
+                className="text-accent-text underline underline-offset-4"
               >
                 CC BY-SA 4.0
               </a>
