@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { FeedControls, FeedList, FeedSidebarView } from "@/components/feed/feed-view";
+import { Card, Loading, Skeleton, SkeletonCard, SkeletonText } from "@/components/ui";
 import { getFeed, getFeedShell, getFeedSidebar } from "@/lib/feed/public";
 import { parseFeedQuery } from "@/lib/feed/query";
 
@@ -48,7 +49,24 @@ async function FeedFallback() {
   const shell = await getFeedShell();
   return (
     <>
-      <p className="m-0 text-muted noscript:hidden">Loading articles…</p>
+      <Loading label="Loading articles…" className="flex flex-col gap-5 noscript:hidden">
+        <div className="flex flex-wrap gap-2">
+          {["w-24", "w-20", "w-16", "w-20"].map((width, i) => (
+            <Skeleton key={i} className={`h-11 rounded-lg ${width}`} />
+          ))}
+        </div>
+        <Columns
+          main={[0, 1, 2].map((i) => (
+            <SkeletonCard key={i} />
+          ))}
+          sidebar={[0, 1].map((i) => (
+            <Card key={i} className="flex flex-col gap-3">
+              <Skeleton className="h-5 w-2/5 rounded-md" />
+              <SkeletonText lines={4} />
+            </Card>
+          ))}
+        />
+      </Loading>
       {shell ? (
         <noscript>
           <div className="flex flex-col gap-5">

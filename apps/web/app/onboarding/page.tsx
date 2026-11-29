@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getDb } from "@needcode/db";
-import { Card } from "@/components/ui";
+import { Card, Loading, Skeleton } from "@/components/ui";
 import { safeNextPath } from "@/lib/auth/cookies";
 import { suggestUsername } from "@/lib/auth/onboarding";
 import { requireUserOrRedirect } from "@/lib/auth/server";
@@ -20,7 +20,15 @@ export default function OnboardingPage({ searchParams }: PageProps<"/onboarding"
     <main className="mx-auto flex w-full max-w-page flex-1 flex-col items-center px-4 py-12 sm:px-6 sm:py-20">
       <Card size="lg" className="flex w-full max-w-md flex-col gap-5 p-6 sm:p-8">
         <h1 className="text-3xl leading-tight">Choose a username</h1>
-        <Suspense fallback={<p className="text-muted">Loading…</p>}>
+        <Suspense
+          fallback={
+            <Loading className="flex flex-col gap-3">
+              <Skeleton className="h-4 w-24 rounded-md" />
+              <Skeleton className="h-11 w-full rounded-control rounded-md" />
+              <Skeleton className="h-11 w-32 rounded-control rounded-md" />
+            </Loading>
+          }
+        >
           <OnboardingBody searchParams={searchParams} />
         </Suspense>
       </Card>

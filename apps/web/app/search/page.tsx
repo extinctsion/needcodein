@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { FeedCard } from "@/components/feed/feed-view";
 import { SearchInput } from "@/components/search-input";
 import { SearchIcon } from "@/components/icons";
-import { Button, ButtonLink, Card, Link, TagChip } from "@/components/ui";
+import { Button, ButtonLink, Card, Link, SkeletonCardList, TagChip } from "@/components/ui";
 import { MAX_PAGE, PAGE_SIZE, feedHref } from "@/lib/feed/query";
 import { search } from "@/lib/search/public";
 import {
@@ -25,7 +25,14 @@ export const metadata: Metadata = {
 export default function SearchPage({ searchParams }: PageProps<"/search">) {
   return (
     <main className="mx-auto box-border flex w-full max-w-page flex-1 flex-col gap-5 px-4 pt-6 pb-16 sm:px-6">
-      <Suspense fallback={<SearchForm q="" />}>
+      <Suspense
+        fallback={
+          <>
+            <SearchForm q="" />
+            <SkeletonCardList label="Searching…" />
+          </>
+        }
+      >
         <Results searchParams={searchParams} />
       </Suspense>
     </main>

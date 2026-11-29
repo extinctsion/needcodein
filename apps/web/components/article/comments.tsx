@@ -4,7 +4,7 @@ import NextLink from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { MarkdownBody } from "@/components/markdown";
 import { ReportButton } from "@/components/report-button";
-import { Avatar, Button, Textarea } from "@/components/ui";
+import { Avatar, Button, Loading, Skeleton, SkeletonText, Textarea } from "@/components/ui";
 import type { CommentThread, CommentView } from "@/lib/articles/comments";
 import { COMMENT_MAX_LENGTH } from "@/lib/articles/comment-limits";
 import { cn } from "@/lib/cn";
@@ -119,10 +119,22 @@ export function Comments({ articleId, href }: { articleId: string; href: string 
         ) : null}
       </p>
 
-      {!thread ? (
+      {failed ? (
         <p className="m-0 text-[15px] text-muted">
-          {failed ? "Comments couldn't be loaded. Refresh to try again." : "Loading comments…"}
+          Comments couldn&apos;t be loaded. Refresh to try again.
         </p>
+      ) : !thread ? (
+        <Loading label="Loading comments…" className="flex flex-col gap-5">
+          {[0, 1].map((i) => (
+            <div key={i} className="flex gap-3">
+              <Skeleton className="size-8 shrink-0 rounded-full" />
+              <div className="flex flex-1 flex-col gap-2">
+                <Skeleton className="h-3.5 w-32 rounded-md" />
+                <SkeletonText lines={2} />
+              </div>
+            </div>
+          ))}
+        </Loading>
       ) : thread.comments.length === 0 ? (
         <p className="m-0 text-[15px] text-muted">No comments yet. Start the discussion.</p>
       ) : (
