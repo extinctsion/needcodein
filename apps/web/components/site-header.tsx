@@ -1,6 +1,7 @@
 import NextLink from "next/link";
 import { BellIcon, SearchIcon } from "@/components/icons";
 import { LogoMark, Wordmark } from "@/components/logo";
+import { SearchInput } from "@/components/search-input";
 import { Avatar, ButtonLink, buttonClasses } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { routes } from "@/lib/routes";
@@ -51,7 +52,7 @@ export function SiteHeader({
             Search articles
           </label>
           <SearchIcon size={18} className="pointer-events-none absolute left-3.5 text-muted" />
-          <input
+          <SearchInput
             id="site-search"
             name="q"
             type="search"

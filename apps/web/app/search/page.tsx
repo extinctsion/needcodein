@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FeedCard } from "@/components/feed/feed-view";
+import { SearchInput } from "@/components/search-input";
 import { SearchIcon } from "@/components/icons";
 import { Button, ButtonLink, Card, Link, TagChip } from "@/components/ui";
-import { feedHref } from "@/lib/feed/query";
-import { RESULT_LIMIT, search } from "@/lib/search/public";
-import { MAX_QUERY_LENGTH, parseSearchQuery, type SnippetPart } from "@/lib/search/query";
+import { MAX_PAGE, PAGE_SIZE, feedHref } from "@/lib/feed/query";
+import { search } from "@/lib/search/public";
+import {
+  MAX_QUERY_LENGTH,
+  parseSearchQuery,
+  searchHref,
+  type SnippetPart,
+} from "@/lib/search/query";
 import { routes } from "@/lib/routes";
 
 // Search results for /search?q=… from the header's search box. See docs/search.md.
@@ -36,7 +42,7 @@ function SearchForm({ q }: { q: string }) {
       <div className="flex gap-2">
         <div className="relative flex flex-auto items-center">
           <SearchIcon size={18} className="pointer-events-none absolute left-3.5 text-muted" />
-          <input
+          <SearchInput
             id="search-page-q"
             name="q"
             type="search"
@@ -70,7 +76,8 @@ function Snippet({ parts }: { parts: SnippetPart[] }) {
 }
 
 async function Results({ searchParams }: { searchParams: PageProps<"/search">["searchParams"] }) {
-  const q = parseSearchQuery(await searchParams);
+  const query = parseSearchQuery(await searchParams);
+  const { q, page } = query;
   if (!q) {
     return (
       <>
@@ -83,14 +90,14 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
     );
   }
 
-  const { articles, topics, tags } = await search(q);
+  const { articles, topics, tags, hasMore } = await search(query);
   const found = articles.length + topics.length + tags.length > 0;
   return (
     <>
       <SearchForm q={q} />
       <p className="m-0 text-muted" role="status">
         {found
-          ? `${articles.length === RESULT_LIMIT ? `Top ${RESULT_LIMIT}` : articles.length} article${articles.length === 1 ? "" : "s"} for “${q}”`
+          ? `${articles.length}${hasMore ? "+" : ""} article${articles.length === 1 ? "" : "s"} for “${q}”`
           : `Nothing found for “${q}”.`}
       </p>
 
@@ -145,14 +152,28 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
             Articles
           </h2>
           <ol className="m-0 flex list-none flex-col gap-4 p-0">
-            {articles.map((article) => (
-              <li key={article.id}>
+            {articles.map((article, index) => (
+              // The id lets "Load more" jump to where the new results start.
+              <li key={article.id} id={`item-${index + 1}`} className="scroll-mt-4">
                 <FeedCard article={article}>
                   <Snippet parts={article.snippet} />
                 </FeedCard>
               </li>
             ))}
           </ol>
+          {hasMore && page < MAX_PAGE ? (
+            <ButtonLink
+              variant="secondary"
+              className="self-center"
+              href={searchHref(q, page + 1, `item-${page * PAGE_SIZE + 1}`)}
+            >
+              Load more
+            </ButtonLink>
+          ) : hasMore ? (
+            <p className="m-0 text-center text-sm text-muted">
+              That’s as far as results go. Try adding a word to narrow the search.
+            </p>
+          ) : null}
         </section>
       ) : null}
     </>
