@@ -1,4 +1,4 @@
-import type { PrismaClient } from "./generated/prisma/client";
+import type { Prisma, PrismaClient } from "./generated/prisma/client";
 import { ArticleStatus } from "./generated/prisma/enums";
 import { createNotification } from "./notifications";
 
@@ -16,6 +16,8 @@ export interface FeatureArticleInput {
   actorId?: string;
   /** Send in-app notifications to the new and previous authors. Defaults to true. */
   notify?: boolean;
+  /** Award the Featured Author badge. Defaults to true; admins can feature without it. */
+  awardBadge?: boolean;
 }
 
 export interface FeatureArticleResult {
@@ -29,14 +31,17 @@ export interface FeatureArticleResult {
 /**
  * Makes a published article its topic's featured article and awards its author
  * the Featured Author badge, all in one transaction. The previous featured article
- * stays published as an alternative, and its author keeps their badge.
- * Safe to call again with the same input.
+ * stays published and moves to the top of the alternatives (`rankInTopic` 0); its
+ * author keeps their badge. Safe to call again with the same input.
+ *
+ * Pass a transaction client to run inside the caller's transaction (the admin app
+ * publishes and features in one), or a `PrismaClient` to get a transaction of its own.
  */
 export async function featureArticle(
-  db: PrismaClient,
-  { topicId, articleId, actorId, notify = true }: FeatureArticleInput,
+  db: PrismaClient | Prisma.TransactionClient,
+  { topicId, articleId, actorId, notify = true, awardBadge = true }: FeatureArticleInput,
 ): Promise<FeatureArticleResult> {
-  return db.$transaction(async (tx) => {
+  const run = async (tx: Prisma.TransactionClient): Promise<FeatureArticleResult> => {
     const article = await tx.article.findUnique({
       where: { id: articleId },
       select: { id: true, topicId: true, status: true, authorId: true, title: true },
@@ -55,13 +60,6 @@ export async function featureArticle(
     });
     if (!topic) throw new FeatureArticleError("Topic not found.");
 
-    const badge = await tx.badge.findUnique({
-      where: { slug: FEATURED_AUTHOR_BADGE },
-      select: { id: true },
-    });
-    if (!badge)
-      throw new FeatureArticleError(`Badge "${FEATURED_AUTHOR_BADGE}" is missing. Run the seed.`);
-
     const previousArticleId = topic.featuredArticleId;
     const changed = previousArticleId !== articleId;
     if (changed) {
@@ -69,17 +67,42 @@ export async function featureArticle(
         where: { id: topicId },
         data: { featuredArticleId: articleId, needsBetterArticle: false },
       });
+      if (previousArticleId) {
+        // Make room at the top of "Other approaches" for the article that was featured.
+        await tx.article.updateMany({
+          where: {
+            topicId,
+            status: ArticleStatus.PUBLISHED,
+            id: { notIn: [articleId, previousArticleId] },
+            rankInTopic: { not: null },
+          },
+          data: { rankInTopic: { increment: 1 } },
+        });
+        await tx.article.updateMany({
+          where: { id: previousArticleId },
+          data: { rankInTopic: 0 },
+        });
+      }
     }
 
-    const awardKey = { userId: article.authorId, badgeId: badge.id, articleId };
-    const existingAward = await tx.userBadge.findUnique({
-      where: { userId_badgeId_articleId: awardKey },
-      select: { id: true },
-    });
-    if (!existingAward) {
-      await tx.userBadge.create({ data: { ...awardKey, awardedById: actorId ?? null } });
+    let badgeAwarded = false;
+    if (awardBadge) {
+      const badge = await tx.badge.findUnique({
+        where: { slug: FEATURED_AUTHOR_BADGE },
+        select: { id: true },
+      });
+      if (!badge)
+        throw new FeatureArticleError(`Badge "${FEATURED_AUTHOR_BADGE}" is missing. Run the seed.`);
+      const awardKey = { userId: article.authorId, badgeId: badge.id, articleId };
+      const existingAward = await tx.userBadge.findUnique({
+        where: { userId_badgeId_articleId: awardKey },
+        select: { id: true },
+      });
+      if (!existingAward) {
+        await tx.userBadge.create({ data: { ...awardKey, awardedById: actorId ?? null } });
+        badgeAwarded = true;
+      }
     }
-    const badgeAwarded = !existingAward;
 
     if (notify && changed) {
       const ref = { articleId, topicId, articleTitle: article.title, topicTitle: topic.title };
@@ -111,5 +134,6 @@ export async function featureArticle(
     }
 
     return { changed, previousArticleId, badgeAwarded };
-  });
+  };
+  return "$transaction" in db ? db.$transaction(run) : run(db);
 }

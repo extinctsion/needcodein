@@ -157,6 +157,7 @@ function ArticleRow({ article, username }: { article: DashboardArticle; username
     article.status === "CHANGES_REQUESTED" || article.revision?.status === "CHANGES_REQUESTED";
   const dates = [
     article.publishedAt ? `Published ${formatDate(article.publishedAt)}` : null,
+    article.scheduledFor ? `Goes live ${formatDate(article.scheduledFor)}` : null,
     article.submittedAt && article.status !== "PUBLISHED"
       ? `Submitted ${formatDate(article.submittedAt)}`
       : null,

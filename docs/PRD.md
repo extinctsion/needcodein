@@ -158,7 +158,7 @@ The schema lives in this repo in `packages/db` and is published as **`@needcode/
 | `Session` | id (hashed), userId, expiresAt, userAgent, ip, app (`WEB` or `ADMIN`) |
 | `Track` | id, slug, title, description, position |
 | `Topic` | id, trackId, slug, title, summary, position, featuredArticleId (nullable, unique), needsBetterArticle |
-| `Article` | id, authorId, topicId?, slug, title, coverUrl, bodyMarkdown, bodyHtml (sanitized, cached), status, rankInTopic, readingMinutes, publishedAt, assigneeId?, assignedAt, search vector |
+| `Article` | id, authorId, topicId?, slug, title, coverUrl, bodyMarkdown, bodyHtml (sanitized, cached), status, rankInTopic, readingMinutes, publishedAt, scheduledFor?, assigneeId?, assignedAt, search vector |
 | `ArticleRevision` | id, articleId, bodyMarkdown, title, status, assigneeId?, assignedAt, createdAt (pending edits to live articles) |
 | `Tag`, `ArticleTag`, `TagFollow` | tags and who follows them |
 | `Comment` | id, articleId, authorId, parentId?, body, hiddenAt, deletedAt |

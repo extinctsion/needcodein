@@ -5,6 +5,8 @@ import type { ArticleStatus, RevisionStatus, Role } from "./generated/prisma/enu
 // Pure functions: no database access. See docs/articles.md.
 //
 //   DRAFT ──submit──▶ SUBMITTED ──open──▶ IN_REVIEW ──▶ PUBLISHED | CHANGES_REQUESTED | REJECTED
+//   IN_REVIEW ──schedule──▶ SCHEDULED ──at scheduledFor, or "publish now"──▶ PUBLISHED
+//   SCHEDULED ──unschedule──▶ IN_REVIEW
 //   CHANGES_REQUESTED ──resubmit──▶ SUBMITTED
 //   PUBLISHED ──archive──▶ ARCHIVED ──restore──▶ PUBLISHED
 //   DRAFT ──publish directly──▶ PUBLISHED (admins, e.g. team articles)
@@ -21,7 +23,14 @@ type Rules<S extends string> = Record<S, Partial<Record<S, TransitionActor>>>;
 export const ARTICLE_TRANSITIONS: Rules<ArticleStatus> = {
   DRAFT: { SUBMITTED: "author", PUBLISHED: "admin" },
   SUBMITTED: { IN_REVIEW: "reviewer" },
-  IN_REVIEW: { PUBLISHED: "reviewer", CHANGES_REQUESTED: "reviewer", REJECTED: "reviewer" },
+  IN_REVIEW: {
+    PUBLISHED: "reviewer",
+    SCHEDULED: "reviewer",
+    CHANGES_REQUESTED: "reviewer",
+    REJECTED: "reviewer",
+  },
+  // The scheduled job publishes without an actor: the reviewer's check happened when scheduling.
+  SCHEDULED: { PUBLISHED: "reviewer", IN_REVIEW: "reviewer" },
   CHANGES_REQUESTED: { SUBMITTED: "author" },
   REJECTED: {},
   PUBLISHED: { ARCHIVED: "admin" },

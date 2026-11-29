@@ -1,7 +1,8 @@
 import type { PrismaClient } from "@needcode/db";
 
 /** Article states the author was still working on: withdrawn on deletion, never published. */
-const UNPUBLISHED = ["DRAFT", "SUBMITTED", "IN_REVIEW", "CHANGES_REQUESTED"] as const;
+// SCHEDULED too, so the admin app's scheduled job never publishes a deleted account's article.
+const UNPUBLISHED = ["DRAFT", "SUBMITTED", "IN_REVIEW", "CHANGES_REQUESTED", "SCHEDULED"] as const;
 /** Edits to live articles that haven't been approved yet. */
 const OPEN_REVISIONS = ["DRAFT", "PENDING", "CHANGES_REQUESTED"] as const;
 

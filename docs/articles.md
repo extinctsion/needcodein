@@ -6,6 +6,8 @@ How an article moves from draft to published, and how edits to published article
 
 ```
 DRAFT ──submit──▶ SUBMITTED ──open──▶ IN_REVIEW ──▶ PUBLISHED | CHANGES_REQUESTED | REJECTED
+IN_REVIEW ──schedule──▶ SCHEDULED ──at scheduledFor, or "publish now"──▶ PUBLISHED
+SCHEDULED ──unschedule──▶ IN_REVIEW
 CHANGES_REQUESTED ──resubmit──▶ SUBMITTED
 PUBLISHED ──archive──▶ ARCHIVED ──restore──▶ PUBLISHED
 DRAFT ──publish directly──▶ PUBLISHED            (admins only, e.g. team articles)
@@ -31,11 +33,21 @@ if (!check.ok) throw new Error(check.reason); // "not_allowed" | "forbidden" | "
 | --- | --- |
 | `DRAFT` / `CHANGES_REQUESTED` → `SUBMITTED` | the author |
 | `SUBMITTED` → `IN_REVIEW` → `PUBLISHED` / `CHANGES_REQUESTED` / `REJECTED` | a reviewer or admin, **never on their own article** |
+| `IN_REVIEW` → `SCHEDULED` → `PUBLISHED`, `SCHEDULED` → `IN_REVIEW` | a reviewer or admin, never on their own article |
 | `PUBLISHED` ⇄ `ARCHIVED`, `DRAFT` → `PUBLISHED` | an admin |
 
 Anything not in the table is refused (`not_allowed`). `src/article-status.test.ts` covers every rule.
 
 Checking the rule isn't enough on its own: the update must also be **conditional on the status it was checked against** (`updateMany({ where: { id, status: from, ... } })`), so two people acting at once can't both succeed.
+
+### Scheduled publishing (admin app)
+
+A reviewer can approve an article to go live later instead of now (admin issue #26):
+
+- Scheduling sets `status = SCHEDULED` and `scheduledFor`, and renders `bodyHtml` / `readingMinutes` then, like publishing does. The author can't edit a scheduled article.
+- A scheduled job in the admin app publishes due articles: `updateMany({ where: { status: "SCHEDULED", scheduledFor: { lte: now } } })`, one at a time and conditional on the status, then sets `publishedAt` and clears `scheduledFor`, and revalidates like any publish. It has no actor: the reviewer's transition check ran when scheduling.
+- Unscheduling (`SCHEDULED` → `IN_REVIEW`) clears `scheduledFor`.
+- The public site only ever reads `PUBLISHED` articles, so a scheduled one stays hidden until the job runs. Its author sees it under **Scheduled** on My articles with the publish time. Deleting the account withdraws it like any other unpublished article.
 
 ## Submitting (this app)
 

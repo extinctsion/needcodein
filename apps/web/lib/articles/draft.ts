@@ -26,6 +26,7 @@ export const STATUS_LABELS: Record<ArticleStatus, string> = {
   IN_REVIEW: "In review",
   CHANGES_REQUESTED: "Changes requested",
   REJECTED: "Rejected",
+  SCHEDULED: "Scheduled",
   PUBLISHED: "Published",
   ARCHIVED: "Archived",
 };
