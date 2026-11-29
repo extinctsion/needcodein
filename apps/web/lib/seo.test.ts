@@ -45,7 +45,7 @@ describe("articleJsonLd", () => {
 });
 
 describe("sitemapEntries", () => {
-  it("lists home, tracks, topics, articles and profiles", () => {
+  it("lists home, legal pages, tracks, topics, articles and profiles", () => {
     const at = new Date("2026-11-02T00:00:00Z");
     const urls = sitemapEntries(
       {
@@ -57,6 +57,10 @@ describe("sitemapEntries", () => {
     ).map((e) => e.url);
     expect(urls).toEqual([
       "https://needcode.in/",
+      "https://needcode.in/terms",
+      "https://needcode.in/privacy",
+      "https://needcode.in/code-of-conduct",
+      "https://needcode.in/licence",
       "https://needcode.in/dsa",
       "https://needcode.in/dsa/graphs",
       "https://needcode.in/@ada/lru-cache",

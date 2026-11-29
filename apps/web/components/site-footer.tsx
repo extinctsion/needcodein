@@ -7,6 +7,7 @@ const links = [
   { href: routes.terms, label: "Terms" },
   { href: routes.privacy, label: "Privacy" },
   { href: routes.codeOfConduct, label: "Code of Conduct" },
+  { href: routes.licence, label: "Article licence" },
   { href: GITHUB_URL, label: "GitHub" },
 ];
 
@@ -20,7 +21,7 @@ export function SiteFooter() {
           <p className="leading-relaxed">
             An open-source community for system design and DSA articles. Site code is{" "}
             <Link href={`${GITHUB_URL}/blob/main/LICENSE`}>MIT</Link>; article text is{" "}
-            <Link href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</Link>.
+            <Link href={routes.licence}>CC BY-SA 4.0</Link>.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">

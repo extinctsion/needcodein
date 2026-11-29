@@ -18,7 +18,7 @@ Allows everything except `/api/` (but `/api/og/` stays crawlable, so link previe
 
 ## sitemap.xml
 
-Home, every track and topic, every published article whose author has a username and isn't banned, and the profiles of those authors. Cached for hours and tagged `feed`, so a publish or archive through `POST /api/revalidate` refreshes it. Empty when the build has no database.
+Home, the legal pages, every track and topic, every published article whose author has a username and isn't banned, and the profiles of those authors. Cached for hours and tagged `feed`, so a publish or archive through `POST /api/revalidate` refreshes it. Empty when the build has no database.
 
 A single sitemap holds up to 50,000 URLs. Before we get there, split it with `generateSitemaps()`.
 

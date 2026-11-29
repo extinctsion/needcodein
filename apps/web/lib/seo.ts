@@ -52,6 +52,10 @@ export function sitemapEntries(data: SitemapData, base: URL): MetadataRoute.Site
   const at = (path: string) => new URL(path, base).href;
   return [
     { url: at(routes.home), changeFrequency: "daily", priority: 1 },
+    ...[routes.terms, routes.privacy, routes.codeOfConduct, routes.licence].map((path) => ({
+      url: at(path),
+      priority: 0.1,
+    })),
     ...data.tracks.flatMap((track) => [
       { url: at(routes.track(track.slug)), lastModified: track.updatedAt, priority: 0.8 },
       ...track.topics.map((topic) => ({
