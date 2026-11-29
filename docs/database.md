@@ -73,7 +73,7 @@ Article lifecycle (`ArticleStatus`): `DRAFT → SUBMITTED → IN_REVIEW → PUBL
 | `CommentLike`, `Bookmark` | Unique `(user, target)` pairs. |
 | `Follow` | `(followerId, followingId)`; self-follows are rejected. |
 | `TagFollow` | `(userId, tagId)`. |
-| `Notification` | `type`, `payload` JSON, `readAt`. Payloads must only hold data the recipient may see. `REVIEW_ASSIGNED` goes to a reviewer: `{ articleId, revisionId: string \| null, articleTitle, assignedById }` (`revisionId` set for edits). |
+| `Notification` | `type`, `payload` JSON, `readAt`. Create them only with `createNotification()` from `@needcode/db`: `NotificationPayloads` types each payload, and it skips notifications whose `actorId` is the recipient. Payloads must only hold data the recipient may see; pages look up links and names when they show them. `REVIEW_ASSIGNED` goes to a reviewer: `{ articleId, revisionId: string \| null, articleTitle, assignedById }` (`revisionId` set for edits). |
 
 ### Badges
 

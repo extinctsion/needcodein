@@ -1,5 +1,7 @@
 import { unstable_rethrow } from "next/navigation";
+import { getDb } from "@needcode/db";
 import { getCurrentUser } from "@/lib/auth/server";
+import { unreadNotificationCount } from "@/lib/notifications/notifications";
 import { SiteHeader } from "./site-header";
 
 /**
@@ -10,12 +12,14 @@ import { SiteHeader } from "./site-header";
  */
 export async function SiteHeaderForSession() {
   let user = null;
+  let unread = 0;
   try {
     user = await getCurrentUser();
+    if (user) unread = await unreadNotificationCount(getDb(), user.id);
   } catch (error) {
     // Let Next.js's own signals (prerender bail-out, redirects) through.
     unstable_rethrow(error);
     console.error("Could not read the session for the header:", error);
   }
-  return <SiteHeader user={user} />;
+  return <SiteHeader user={user} unreadNotifications={unread} />;
 }

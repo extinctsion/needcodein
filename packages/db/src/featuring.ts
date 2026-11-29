@@ -1,5 +1,6 @@
 import type { PrismaClient } from "./generated/prisma/client";
-import { ArticleStatus, NotificationType } from "./generated/prisma/enums";
+import { ArticleStatus } from "./generated/prisma/enums";
+import { createNotification } from "./notifications";
 
 /** Slug of the badge awarded when an article becomes a topic's featured article. */
 export const FEATURED_AUTHOR_BADGE = "featured-author";
@@ -81,17 +82,17 @@ export async function featureArticle(
     const badgeAwarded = !existingAward;
 
     if (notify && changed) {
-      const payload = { articleId, topicId, articleTitle: article.title, topicTitle: topic.title };
-      await tx.notification.create({
-        data: { userId: article.authorId, type: NotificationType.ARTICLE_FEATURED, payload },
+      const ref = { articleId, topicId, articleTitle: article.title, topicTitle: topic.title };
+      await createNotification(tx, {
+        userId: article.authorId,
+        type: "ARTICLE_FEATURED",
+        payload: ref,
       });
       if (badgeAwarded) {
-        await tx.notification.create({
-          data: {
-            userId: article.authorId,
-            type: NotificationType.BADGE_EARNED,
-            payload: { badgeSlug: FEATURED_AUTHOR_BADGE, articleId },
-          },
+        await createNotification(tx, {
+          userId: article.authorId,
+          type: "BADGE_EARNED",
+          payload: { badgeSlug: FEATURED_AUTHOR_BADGE, articleId },
         });
       }
       if (previousArticleId) {
@@ -100,17 +101,10 @@ export async function featureArticle(
           select: { authorId: true, title: true },
         });
         if (previous && previous.authorId !== article.authorId) {
-          await tx.notification.create({
-            data: {
-              userId: previous.authorId,
-              type: NotificationType.ARTICLE_REPLACED_AS_FEATURED,
-              payload: {
-                articleId: previousArticleId,
-                topicId,
-                articleTitle: previous.title,
-                topicTitle: topic.title,
-              },
-            },
+          await createNotification(tx, {
+            userId: previous.authorId,
+            type: "ARTICLE_REPLACED_AS_FEATURED",
+            payload: { ...ref, articleId: previousArticleId, articleTitle: previous.title },
           });
         }
       }

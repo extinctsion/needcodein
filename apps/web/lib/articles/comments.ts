@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@needcode/db";
+import { createNotification, type PrismaClient } from "@needcode/db";
 import { renderCommentMarkdown } from "@needcode/markdown";
 import { displayName } from "@/lib/articles/public";
 import { siteUrl } from "@/lib/site";
@@ -33,7 +33,7 @@ export type CommentThread = { comments: CommentView[]; count: number };
 export type CommentProblem =
   "not_found" | "empty" | "too_long" | "bad_parent" | "not_yours" | "not_editable";
 
-export type CommentsDb = Pick<PrismaClient, "article" | "comment" | "commentLike">;
+export type CommentsDb = Pick<PrismaClient, "article" | "comment" | "commentLike" | "notification">;
 
 const publishedArticle = (db: CommentsDb, articleId: string) =>
   db.article.findFirst({ where: { id: articleId, status: "PUBLISHED" }, select: { id: true } });
@@ -112,24 +112,55 @@ export async function createComment(
   articleId: string,
   input: { body: string; parentId?: string | null },
 ): Promise<CommentProblem | null> {
-  if (!(await publishedArticle(db, articleId))) return "not_found";
+  const article = await db.article.findFirst({
+    where: { id: articleId, status: "PUBLISHED" },
+    select: { title: true, authorId: true },
+  });
+  if (!article) return "not_found";
   const problem = checkBody(input.body);
   if (problem) return problem;
+  let parentAuthorId: string | null = null;
   if (input.parentId) {
     const parent = await db.comment.findFirst({
       where: { id: input.parentId, articleId, parentId: null, deletedAt: null, hiddenAt: null },
-      select: { id: true },
+      select: { authorId: true },
     });
     if (!parent) return "bad_parent";
+    parentAuthorId = parent.authorId;
   }
-  await db.comment.create({
+  const comment = await db.comment.create({
     data: {
       articleId,
       authorId: userId,
       parentId: input.parentId || null,
       body: input.body.trim(),
     },
+    select: { id: true },
   });
+
+  // One notification per person: a reply to the article author's own comment is a reply.
+  const payload = {
+    articleId,
+    articleTitle: article.title,
+    commentId: comment.id,
+    actorId: userId,
+  };
+  if (parentAuthorId) {
+    await createNotification(db, {
+      userId: parentAuthorId,
+      type: "COMMENT_REPLY",
+      payload,
+      actorId: userId,
+    });
+  }
+  if (article.authorId !== parentAuthorId) {
+    await createNotification(db, {
+      userId: article.authorId,
+      type: "ARTICLE_COMMENT",
+      payload,
+      actorId: userId,
+    });
+  }
   return null;
 }
 
