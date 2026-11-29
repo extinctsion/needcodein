@@ -24,6 +24,7 @@ export const routes = {
   terms: "/terms",
   privacy: "/privacy",
   codeOfConduct: "/code-of-conduct",
+  licence: "/licence",
 } as const;
 
 /** The onboarding page, coming back to `next` (a path on this site) once a username is chosen. */

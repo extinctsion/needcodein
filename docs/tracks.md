@@ -4,6 +4,8 @@ Learning tracks at **`/<track>`** and topics at **`/<track>/<topic>`**. PRD §4 
 
 Code: `apps/web/app/[track]/page.tsx`, `apps/web/app/[track]/[topic]/page.tsx` and `apps/web/lib/tracks/public.ts`. Build links with `routes.track()` and `routes.topic()`.
 
+Static top-level pages win over `/<track>`, so a track can't use the slug of one: `search`, `write`, `dashboard`, `settings`, `notifications`, `sign-in`, `onboarding`, `terms`, `privacy`, `code-of-conduct`, `licence`.
+
 ## What they show
 
 - **Track page:** the track's title and description, then its topics in admin-defined order (`Topic.position`). Each topic shows its featured article (title, author, reading time) or "No featured article yet".
