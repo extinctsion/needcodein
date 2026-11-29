@@ -1,0 +1,41 @@
+name: Bug report
+description: Something on needcode.in or in local setup doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Security problems go through SECURITY.md, not here. Please don't paste tokens, cookies or other people's personal details.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to /system-design/twitter
+        2. Click Like
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: The URL, or "local setup" with the command that failed.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Browser and device
+      placeholder: Firefox 140 on Windows 11, or Node 24 / pnpm 10 on macOS
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or logs
