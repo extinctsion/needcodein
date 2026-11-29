@@ -15,7 +15,7 @@ import {
 import NextLink from "next/link";
 import { ArticleHeader } from "@/components/article/article-header";
 import { MarkdownBody } from "@/components/markdown";
-import { Button, controlClasses } from "@/components/ui";
+import { Button, Loading, SkeletonText, controlClasses } from "@/components/ui";
 import {
   BODY_MAX_LENGTH,
   REVISION_STATUS_LABELS,
@@ -649,7 +649,9 @@ export function ArticleEditor({
                   tags={fields.tags}
                 />
                 {previewLoading ? (
-                  <p className="m-0 text-muted">Rendering preview…</p>
+                  <Loading label="Rendering preview…">
+                    <SkeletonText lines={6} />
+                  </Loading>
                 ) : preview && !preview.result.ok ? (
                   <p role="alert" className="m-0 font-medium text-accent-text">
                     {preview.result.message}

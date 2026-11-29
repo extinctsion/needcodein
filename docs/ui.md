@@ -43,6 +43,13 @@ From `@/components/ui`:
 | `Card` | Bordered surface; `as="article"`, `size="lg"`, `padded={false}` for full-bleed covers. |
 | `Avatar` | Image or initials; decorative, so label the link around it. |
 | `BadgePill` | Small `accent` or `neutral` label, e.g. "Featured for this topic". |
+| `Skeleton`, `SkeletonText`, `SkeletonCard`, `SkeletonCardList` | Loading placeholders. Wrap a group in `Loading` (`role="status"` with one screen-reader `label`); the shapes themselves are `aria-hidden`. They pulse in `bg-sunk` and stop under `prefers-reduced-motion`. |
+
+### Loading states
+
+Use skeletons, not spinners or "Loading…" text. Put them in the `<Suspense fallback>` that already wraps a page's request-time part (feed, search, dashboard, onboarding, editor), and shape them like the content they stand in for, so nothing jumps when it arrives. With Cache Components the static shell is prefetched, so on navigation the fallback shows at once.
+
+Don't add `loading.tsx` to the article or track routes: they await params outside `<Suspense>` on purpose, so an unknown address gets a real 404 status rather than a streamed one.
 
 Layout pieces: `SiteHeader` (takes the signed-in `user` and unread count; shows "Sign in" when signed out, nothing while `loading`). The root layout renders `SiteHeaderForSession` inside `<Suspense>`, so the session is read at request time and pages stay prerendered, `SiteFooter`, `ThemeToggle`, `LogoMark`, `Wordmark`, and line icons in `components/icons.tsx`. Public URLs live in `lib/routes.ts`.
 

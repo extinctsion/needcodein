@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import NextLink from "next/link";
 import { Suspense } from "react";
 import { getDb } from "@needcode/db";
-import { BadgePill, ButtonLink, Card, TagChip } from "@/components/ui";
+import { BadgePill, ButtonLink, Card, SkeletonCardList, TagChip } from "@/components/ui";
 import {
   DASHBOARD_FILTERS,
   DASHBOARD_LIMIT,
@@ -29,7 +29,7 @@ export default function DashboardPage({ searchParams }: PageProps<"/dashboard">)
         <h1 className="m-0 text-[32px] leading-tight sm:text-[40px]">My articles</h1>
         <ButtonLink href={routes.write}>Write an article</ButtonLink>
       </div>
-      <Suspense fallback={<p className="m-0 text-muted">Loading your articles…</p>}>
+      <Suspense fallback={<SkeletonCardList label="Loading your articles…" />}>
         <MyArticles searchParams={searchParams} />
       </Suspense>
     </main>
