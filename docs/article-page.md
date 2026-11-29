@@ -1,6 +1,6 @@
 # Article page
 
-The public page for a published article, at **`/@username/slug`**. PRD §5.3, issue #18, designs `article-*` in [`design/`](design/README.md). Reactions (#23), comments (#24) and Follow (#27) are added to this page by their own issues.
+The public page for a published article, at **`/@username/slug`**. PRD §5.3, issue #18, designs `article-*` in [`design/`](design/README.md). Comments (#24) and Follow (#27) are added to this page by their own issues.
 
 Code: `apps/web/app/u/[username]/[slug]/page.tsx` and `apps/web/lib/articles/public.ts`.
 
@@ -19,6 +19,21 @@ An article keeps its slug once published: approved edits change the title but no
 - **Next in track**: the next topic in the track that has a featured article, linking to that article.
 - The author card (name, location, bio, badges with counts), and the licence credit: "Text by *author*, licensed under CC BY-SA 4.0".
 - A deleted account's articles stay up, credited to "Deleted user", with no profile link (PRD §10).
+
+## Reactions
+
+**Like**, **Insightful** and **Save** (bookmark), one each per reader, plus **Share** (issue #23). Code: `components/article/reaction-bar.tsx`, `lib/articles/reactions.ts` and `app/api/articles/[id]/reactions/route.ts`.
+
+The page is cached for everyone, so the bar loads live counts and the reader's own state in the browser:
+
+- `GET /api/articles/{id}/reactions` → `{ counts: { LIKE, INSIGHTFUL, SAVE }, mine: { ... }, signedIn }`. Public, `no-store`; 404 unless the article is published.
+- `POST /api/articles/{id}/reactions` with `{ "kind": "LIKE" | "INSIGHTFUL" | "SAVE", "on": true | false }` → the fresh state. Needs a username (401/403 otherwise), same-origin only (`proxy.ts`), rate limited by the `reaction` policy (60 a minute per user), 400 for a bad body, 404 unless published.
+
+The request **sets** a state instead of toggling, and inserts use `ON CONFLICT DO NOTHING`, so repeats and races between tabs can't double count. The bar updates at once and sends one request at a time per button until the server matches the last click, so rapid toggling ends where the reader left it. A failed request puts the button back and says why. Signed-out readers who click get a "Sign in" link that brings them back to the article.
+
+Share uses the Web Share API where there is one (mostly phones), otherwise copies the canonical link.
+
+Reacting doesn't revalidate the page cache: only the bar's numbers are live, and the "Other approaches" card counts can lag (PRD §5.3 allows that).
 
 ## Who can see it
 
@@ -46,7 +61,7 @@ The tag helpers are `articleTags` in `lib/articles/public.ts`. Reaction counts o
 
 ## Tests
 
-`lib/articles/public.db.test.ts` (real database, CI's database job): only published articles are shown, username matching, deleted authors, other approaches and their order, next in track, badges, cache tags. `lib/articles/excerpt.test.ts` covers the meta description.
+`lib/articles/public.db.test.ts` (real database, CI's database job): only published articles are shown, username matching, deleted authors, other approaches and their order, next in track, badges, cache tags. `lib/articles/excerpt.test.ts` covers the meta description. `lib/articles/reactions.db.test.ts` covers counts, idempotency and races; `app/api/articles/[id]/reactions/route.test.ts` covers auth, rate limiting and validation.
 
 ## Possible next steps
 

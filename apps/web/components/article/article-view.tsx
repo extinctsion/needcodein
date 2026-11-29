@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import NextLink from "next/link";
 import { ArticleHeader } from "@/components/article/article-header";
+import { ReactionBar } from "@/components/article/reaction-bar";
 import { TableOfContents } from "@/components/article/table-of-contents";
 import { AwardIcon } from "@/components/icons";
 import { MarkdownBody } from "@/components/markdown";
@@ -152,6 +153,8 @@ export function ArticleView({ article }: { article: ArticlePage }) {
                 </div>
               }
             />
+
+            <ReactionBar articleId={article.id} href={article.href} title={article.title} />
 
             <MarkdownBody html={article.html} hasMermaid={article.hasMermaid} />
 

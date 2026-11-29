@@ -67,6 +67,22 @@ export function BookmarkIcon(props: IconProps) {
   );
 }
 
+export function BulbIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" />
+    </Icon>
+  );
+}
+
+export function ShareIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" />
+    </Icon>
+  );
+}
+
 export function AwardIcon(props: IconProps) {
   return (
     <Icon strokeWidth={2} {...props}>
