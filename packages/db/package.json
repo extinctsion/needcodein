@@ -1,6 +1,6 @@
 {
   "name": "@needcode/db",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Prisma schema, migrations and client for needcode.in and admin.needcode.in.",
   "license": "MIT",
   "repository": {
