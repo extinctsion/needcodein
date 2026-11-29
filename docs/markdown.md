@@ -44,6 +44,12 @@ In the web app, show it with `<MarkdownBody html={html} hasMermaid={hasMermaid} 
 
 Headings start at `<h2>`, since the article title is the page's `<h1>`. If the writer used `#`, every heading moves down a level. Each heading gets a GitHub-style id (`## Fan-out on write` → `#fan-out-on-write`) and a `#` anchor link.
 
+## Comments
+
+Comments use **`renderCommentMarkdown(markdown, { siteOrigin })`**, which returns an HTML string for `<MarkdownBody className="comment-body">`. It is Markdown-lite (PRD §5.6): **bold**, _italic_, `inline code` and links (`[text](https://…)` or `<https://…>`), and a single newline is a line break. Headings, lists, quotes, code blocks, images and raw HTML are switched off in the parser, so they show as the literal text the person typed. The output then goes through its own sanitizer allowlist (`commentSanitizeSchema`: `p`, `br`, `strong`, `em`, `code`, `a[href]`; `http`, `https` and `mailto` links only) and gets the same `rel="nofollow ugc noopener noreferrer"` on outside links. It does no highlighting, so it is synchronous and cheap enough to run on every read. The XSS payloads in `src/sanitize.test.ts` run through it too.
+
+Bare URLs aren't linked (that needs GFM, which also brings tables and footnotes). Add the GFM autolink extension on its own if people ask for it.
+
 ## Security
 
 Everything the writer wrote, Markdown and raw HTML alike, goes through **rehype-sanitize** with a strict allowlist (`packages/markdown/src/sanitize-schema.ts`, based on GitHub's):

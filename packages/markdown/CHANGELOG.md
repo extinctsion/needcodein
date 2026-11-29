@@ -4,6 +4,8 @@ All notable changes to `@needcode/markdown`. Versions follow the same rules as `
 
 ## Unreleased
 
+- `renderCommentMarkdown()`: Markdown-lite for comments (bold, italic, inline code, links; single newlines become line breaks). Block syntax, images and raw HTML stay literal text. `renderMarkdown()` output is unchanged.
+
 ## 0.1.0 - 2026-11-28
 
 First version.

@@ -229,3 +229,13 @@
   font-size: 0.9375rem;
   color: var(--nc-muted);
 }
+
+/* Comments (Markdown-lite): UI type, not the article's serif. */
+.markdown-body.comment-body {
+  font-family: var(--font-sans);
+  font-size: 0.9375rem; /* 15px */
+  line-height: 1.55;
+}
+.markdown-body.comment-body > * + * {
+  margin-top: 0.5rem;
+}

@@ -3,7 +3,7 @@ import rehypeParse from "rehype-parse";
 import { unified } from "unified";
 import { visit } from "unist-util-visit";
 import { describe, expect, it } from "vitest";
-import { renderMarkdown } from "./index";
+import { renderCommentMarkdown, renderMarkdown } from "./index";
 
 // XSS payloads: Markdown and raw HTML. Each must render with no way to run script.
 // Sources: OWASP XSS filter evasion cheat sheet, plus Markdown-specific tricks.
@@ -107,10 +107,26 @@ function dangers(html: string): string[] {
   return found;
 }
 
+/** Every tag name in the HTML. */
+function tagsIn(html: string): string[] {
+  const tags: string[] = [];
+  visit(unified().use(rehypeParse, { fragment: true }).parse(html), "element", (node: Element) => {
+    tags.push(node.tagName);
+  });
+  return tags;
+}
+const COMMENT_TAGS = new Set(["p", "br", "strong", "em", "code", "a"]);
+
 describe("sanitizing", () => {
   it.each(Object.entries(PAYLOADS))("neutralises %s", async (_name, payload) => {
     const { html } = await renderMarkdown(payload);
     expect(dangers(html)).toEqual([]);
+  });
+
+  it.each(Object.entries(PAYLOADS))("neutralises %s in a comment", (_name, payload) => {
+    const html = renderCommentMarkdown(payload);
+    expect(dangers(html)).toEqual([]);
+    expect(tagsIn(html).filter((tag) => !COMMENT_TAGS.has(tag))).toEqual([]);
   });
 
   it("catches a dangerous payload (the checker itself works)", () => {
