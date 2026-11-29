@@ -60,6 +60,8 @@ All writes need a username (401/403 otherwise) and are same-origin only (`proxy.
 
 The whole thread loads at once; add paging if an article reaches thousands of comments.
 
+Articles and other people's comments have a **Report** button that sends them to the moderation queue; see [moderation.md](moderation.md).
+
 ## Who can see it
 
 Only `PUBLISHED` articles. Drafts, articles in review, rejected and archived ones show the not-found page with `noindex`, the same as an address that doesn't exist, so nothing about unpublished work leaks.

@@ -3,6 +3,7 @@
 import NextLink from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { MarkdownBody } from "@/components/markdown";
+import { ReportButton } from "@/components/report-button";
 import { Avatar, Button, Loading, Skeleton, SkeletonText, Textarea } from "@/components/ui";
 import type { CommentThread, CommentView } from "@/lib/articles/comments";
 import { COMMENT_MAX_LENGTH } from "@/lib/articles/comment-limits";
@@ -145,6 +146,7 @@ export function Comments({ articleId, href }: { articleId: string; href: string 
               articleEndpoint={endpoint}
               signedIn={thread.signedIn}
               signIn={signIn}
+              href={href}
               send={send}
             />
           ))}
@@ -159,6 +161,7 @@ function CommentItem({
   articleEndpoint,
   signedIn,
   signIn,
+  href,
   send,
   isReply = false,
 }: {
@@ -166,6 +169,7 @@ function CommentItem({
   articleEndpoint: string;
   signedIn: boolean;
   signIn: string;
+  href: string;
   send: Send;
   isReply?: boolean;
 }) {
@@ -273,7 +277,16 @@ function CommentItem({
                     Delete
                   </button>
                 </>
-              ) : null}
+              ) : (
+                <ReportButton
+                  targetType="COMMENT"
+                  targetId={comment.id}
+                  signedIn={signedIn}
+                  signInHref={signIn}
+                  returnTo={href}
+                  className={cn(action, "no-underline")}
+                />
+              )}
             </div>
           ) : null}
 
@@ -301,6 +314,7 @@ function CommentItem({
               articleEndpoint={articleEndpoint}
               signedIn={signedIn}
               signIn={signIn}
+              href={href}
               send={send}
               isReply
             />

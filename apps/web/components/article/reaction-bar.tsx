@@ -3,6 +3,7 @@
 import NextLink from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { BookmarkIcon, BulbIcon, HeartIcon, ShareIcon } from "@/components/icons";
+import { ReportButton } from "@/components/report-button";
 import type { ReactionKind, ReactionState } from "@/lib/articles/reactions";
 import { cn } from "@/lib/cn";
 import { onboardingPath, routes } from "@/lib/routes";
@@ -188,6 +189,16 @@ export function ReactionBar({
         >
           <ShareIcon size={18} />
         </button>
+        {server ? (
+          <ReportButton
+            targetType="ARTICLE"
+            targetId={articleId}
+            signedIn={server.signedIn}
+            signInHref={signInHref(href)}
+            returnTo={href}
+            className="inline-flex h-11 items-center rounded-control border-0 bg-transparent px-2.5 text-sm text-muted no-underline cursor-pointer hover:bg-sunk hover:text-text"
+          />
+        ) : null}
       </div>
       <p role="status" className="m-0 text-sm text-muted [&:not(:empty)]:mt-2">
         {notice ? (
