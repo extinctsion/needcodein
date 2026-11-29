@@ -95,7 +95,7 @@ export async function getFeedShell(): Promise<{ feed: Feed; sidebar: FeedSidebar
   }
 }
 
-const cardSelect = {
+export const cardSelect = {
   id: true,
   title: true,
   slug: true,
@@ -109,7 +109,7 @@ const cardSelect = {
   },
 } satisfies Prisma.ArticleSelect;
 
-function toCard(row: Prisma.ArticleGetPayload<{ select: typeof cardSelect }>): FeedArticle {
+export function toCard(row: Prisma.ArticleGetPayload<{ select: typeof cardSelect }>): FeedArticle {
   const deleted = row.author.deletedAt !== null;
   return {
     id: row.id,

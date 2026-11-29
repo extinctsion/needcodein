@@ -1,5 +1,6 @@
 import Image from "next/image";
 import NextLink from "next/link";
+import type { ReactNode } from "react";
 import { AwardIcon, CommentIcon, HeartIcon } from "@/components/icons";
 import { Avatar, BadgePill, ButtonLink, Card, Tag, TagChip } from "@/components/ui";
 import type { FeaturedArticle, Feed, FeedArticle, FeedSidebar } from "@/lib/feed/public";
@@ -114,7 +115,8 @@ export function FeaturedCard({ article }: { article: FeaturedArticle }) {
   );
 }
 
-export function FeedCard({ article }: { article: FeedArticle }) {
+/** `children` (a search snippet, say) goes under the title. */
+export function FeedCard({ article, children }: { article: FeedArticle; children?: ReactNode }) {
   return (
     <Card as="article" className="flex flex-col gap-2.5">
       <div className="flex items-center gap-2.5">
@@ -129,6 +131,7 @@ export function FeedCard({ article }: { article: FeedArticle }) {
           {article.title}
         </NextLink>
       </h3>
+      {children}
       <Tags tags={article.tags} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Counts article={article} />
