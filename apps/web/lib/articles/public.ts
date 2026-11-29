@@ -18,8 +18,12 @@ export const articleTags = {
   user: (id: string) => `user:${id}`,
   /** A topic's featured article and its "Other approaches" list. */
   topic: (id: string) => `topic:${id}`,
-  /** A track's topics, for "Next in track". */
+  /** A track's topics, for "Next in track" and the track page. */
   track: (id: string) => `track:${id}`,
+  /** A track address, so a page cached as "not found" updates when a track or redirect appears. */
+  trackPath: (slug: string) => `track-path:${slug}`,
+  /** A topic address, for the same reason. */
+  topicPath: (track: string, topic: string) => `topic-path:${track}/${topic}`,
 } as const;
 
 export type ArticleAuthor = {
@@ -73,13 +77,50 @@ const articleHref = routes.article;
 const DELETED_USER = "Deleted user";
 const OTHER_APPROACHES_LIMIT = 6;
 
-function displayName(user: {
+export function displayName(user: {
   name: string | null;
   username: string | null;
   deletedAt: Date | null;
 }) {
   if (user.deletedAt) return DELETED_USER;
   return user.name || (user.username ? `@${user.username}` : DELETED_USER);
+}
+
+/**
+ * A topic's published articles in the order admins set (`rankInTopic`), then newest. `card` is
+ * null for articles whose author has no username: they have no address to link to.
+ */
+export async function topicArticles(
+  db: PrismaClient,
+  topicId: string,
+  limit: number,
+  excludeId?: string,
+) {
+  const rows = await db.article.findMany({
+    where: { topicId, status: "PUBLISHED", ...(excludeId ? { id: { not: excludeId } } : {}) },
+    orderBy: [{ rankInTopic: { sort: "asc", nulls: "last" } }, { publishedAt: "desc" }],
+    take: limit,
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+      readingMinutes: true,
+      author: { select: { username: true, name: true, deletedAt: true } },
+      _count: { select: { reactions: true } },
+    },
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    card: row.author.username
+      ? ({
+          title: row.title,
+          href: articleHref(row.author.username, row.slug),
+          authorName: displayName(row.author),
+          readingMinutes: row.readingMinutes,
+          reactions: row._count.reactions,
+        } satisfies ArticleCardData)
+      : null,
+  }));
 }
 
 /**
@@ -161,19 +202,7 @@ export async function loadArticlePage(
   if (topic) {
     tag(articleTags.topic(topic.id), articleTags.track(topic.track.id));
     const [others, next] = await Promise.all([
-      db.article.findMany({
-        where: { topicId: topic.id, status: "PUBLISHED", id: { not: article.id } },
-        orderBy: [{ rankInTopic: { sort: "asc", nulls: "last" } }, { publishedAt: "desc" }],
-        take: OTHER_APPROACHES_LIMIT + 1,
-        select: {
-          id: true,
-          title: true,
-          slug: true,
-          readingMinutes: true,
-          author: { select: { username: true, name: true, deletedAt: true } },
-          _count: { select: { reactions: true } },
-        },
-      }),
+      topicArticles(db, topic.id, OTHER_APPROACHES_LIMIT + 1, article.id),
       db.topic.findFirst({
         where: {
           trackId: topic.track.id,
@@ -194,14 +223,7 @@ export async function loadArticlePage(
           Number(b.id === topic.featuredArticleId) - Number(a.id === topic.featuredArticleId),
       )
       .slice(0, OTHER_APPROACHES_LIMIT)
-      .filter((other) => other.author.username)
-      .map((other) => ({
-        title: other.title,
-        href: articleHref(other.author.username!, other.slug),
-        authorName: displayName(other.author),
-        readingMinutes: other.readingMinutes,
-        reactions: other._count.reactions,
-      }));
+      .flatMap((other) => other.card ?? []);
     const nextAuthor = next?.featuredArticle?.author.username;
     if (next?.featuredArticle && nextAuthor) {
       nextInTrack = {
