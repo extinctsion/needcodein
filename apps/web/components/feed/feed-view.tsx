@@ -15,7 +15,12 @@ import {
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/cn";
 
-const SORT_LABELS = { relevant: "Relevant", latest: "Latest", top: "Top" } as const;
+const SORT_LABELS = {
+  relevant: "Relevant",
+  latest: "Latest",
+  top: "Top",
+  following: "Following",
+} as const;
 const PERIOD_LABELS = { week: "This week", month: "This month", all: "All time" } as const;
 
 function formatDate(iso: string): string {
@@ -222,11 +227,13 @@ export function FeedList({ query, feed }: { query: FeedQuery; feed: Feed }) {
     return (
       <Card className="flex flex-col items-start gap-3">
         <p className="m-0 text-muted">
-          {query.tag
-            ? `No articles tagged #${query.tag} yet.`
-            : query.sort === "top" && query.period !== "all"
-              ? "Nothing published in this period yet."
-              : "No articles yet."}
+          {query.sort === "following"
+            ? "Nothing here yet. Follow authors from their profiles, or tags from the tag filter, and their new articles show up here."
+            : query.tag
+              ? `No articles tagged #${query.tag} yet.`
+              : query.sort === "top" && query.period !== "all"
+                ? "Nothing published in this period yet."
+                : "No articles yet."}
         </p>
         <ButtonLink href={routes.write}>Write the first one</ButtonLink>
       </Card>

@@ -141,4 +141,22 @@ describe.skipIf(!url)("loadFeed", () => {
     });
     expect(sidebar.wanted.map((w) => w.title)).not.toContain(`Design Twitter`);
   });
+
+  // Last: its articles carry this run's tag too, so the sort tests above would see them.
+  it("Following lists only followed authors and tags, newest first", async () => {
+    const [reader, followed, other] = [await user(), await user(), await user()];
+    const followedTag = await db.tag.create({ data: { slug: `ft-${run}`, name: "Followed" } });
+    const byFollowed = await article(followed.id, { daysAgo: 2 });
+    const tagged = await article(other.id, { daysAgo: 1 });
+    await db.articleTag.create({ data: { articleId: tagged.id, tagId: followedTag.id } });
+    await article(other.id); // neither followed author nor followed tag
+    await article(followed.id, { status: "DRAFT" });
+    await db.follow.create({ data: { followerId: reader.id, followingId: followed.id } });
+    await db.tagFollow.create({ data: { userId: reader.id, tagId: followedTag.id } });
+
+    const following = query({ sort: "following", tag: null });
+    const ids = (await loadFeed(db, following, reader.id)).articles.map((a) => a.id);
+    expect(ids).toEqual([tagged.id, byFollowed.id]);
+    expect((await loadFeed(db, following, null)).articles).toEqual([]);
+  });
 });
