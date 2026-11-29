@@ -78,7 +78,7 @@ PUBLISHED ──admin──▶ ARCHIVED (hidden, never hard-deleted)
 - Sign in with **Google**, using our own OAuth 2.0 + PKCE code. No third-party auth library.
 - Database sessions: a random session ID in an `httpOnly`, `Secure`, `SameSite=Lax` cookie scoped to `needcode.in`. Sessions are stored in the `Session` table and can be revoked.
 - A user profile is created on first sign-in: name, avatar and email from Google, plus a unique username the user picks.
-- Roles: `USER`, `REVIEWER`, `ADMIN`. At launch, roles are set directly in the database (see `docs/` for the command). A role-management screen comes to the admin app in M2. Admins will be able to add and remove reviewers and make other admins.
+- Roles: `USER`, `REVIEWER`, `ADMIN`. The first admin is set directly in the database (see `docs/` for the command). After that, admins add and remove reviewers and make other admins in the admin app.
 - Sign out and "sign out of all devices".
 
 ### 5.2 Home feed and search
@@ -241,7 +241,7 @@ needcodein/
 - Article text is licensed CC BY-SA 4.0 (§5.9).
 - Only admins can feature an article.
 - A deleted account's articles stay up as "Deleted user" (§10).
-- Roles are set in the database at launch; role management UI comes in M2 (§5.1).
+- Only the first admin is set in the database; role management is in the admin app (§5.1).
 
 ### Open
 1. **Username format:** allow changes later? If yes, keep redirects from old profile URLs.
