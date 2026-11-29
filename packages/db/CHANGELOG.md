@@ -4,11 +4,14 @@ All notable changes to `@needcode/db`. Versions follow the rules in [`docs/db-pa
 
 ## Unreleased
 
-- `RevisionStatus.DRAFT`, and `ArticleRevision.updatedAt` and `submittedAt` (migrations `20261129090000_revision_draft_status` and `20261129090100_revision_drafts`). New revisions start as `DRAFT` instead of `PENDING`: the review queue should list `PENDING` only. At most one open revision (`DRAFT`, `PENDING` or `CHANGES_REQUESTED`) per article, enforced by a partial unique index.
+## 0.2.0 - 2026-11-29
+
+**Breaking for the admin app:** new revisions start as `DRAFT`, not `PENDING`. The review queue must list `PENDING` revisions only, or it will show authors' unsent drafts.
+
+- `RevisionStatus.DRAFT`, and `ArticleRevision.updatedAt` and `submittedAt` (migrations `20261129090000_revision_draft_status` and `20261129090100_revision_drafts`). At most one open revision (`DRAFT`, `PENDING` or `CHANGES_REQUESTED`) per article, enforced by a partial unique index. Adding the enum value can break an exhaustive `switch` on `RevisionStatus`.
 - `canTransitionArticle()`, `canTransitionRevision()` and the `ARTICLE_TRANSITIONS` / `REVISION_TRANSITIONS` tables: who may move an article or revision between statuses (see `docs/articles.md`). Reviewers can't review their own articles.
-
+- `Topic.searchVector` and `Tag.searchVector` (migration `20261129120000_topic_tag_search`): generated `tsvector` columns with GIN indexes, used by site search. Read-only; Prisma exposes them as `Unsupported`, so nothing changes for consumers.
 - `MediaAsset.confirmedAt` (migration `20261128190000_media_asset_confirmed`): null until the server has checked the uploaded file. Only confirmed assets may be used.
-
 - `RateLimit` model (migration `20261128150000_rate_limit`): fixed-window request counters.
 - `consumeRateLimit()` and `pruneRateLimits()`: atomic, Postgres-backed rate limiting, usable from both apps.
 
