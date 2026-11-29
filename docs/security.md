@@ -61,7 +61,7 @@ Routes called by other servers authenticate with a shared secret instead of cook
 
 | Route | Caller | Authentication |
 | --- | --- | --- |
-| `POST /api/revalidate` | admin.needcode.in (#20) | `REVALIDATE_SECRET` |
+| `POST /api/revalidate` | admin.needcode.in ([revalidate-api.md](revalidate-api.md)) | `REVALIDATE_SECRET` |
 
 ## Rate limiting
 
@@ -83,6 +83,7 @@ Policies, in [`lib/security/rate-limit.ts`](../apps/web/lib/security/rate-limit.
 | `draftSave` | 120 / min | user | editor autosave and "Save draft" ([`editor.md`](editor.md)) |
 | `submit` | 20 / hour | user | submitting for review ([`articles.md`](articles.md)) |
 | `preview` | 60 / min | user | editor preview ([`editor.md`](editor.md)) |
+| `revalidate` | 300 / min | IP | `POST /api/revalidate` ([`revalidate-api.md`](revalidate-api.md)) |
 
 Using it:
 

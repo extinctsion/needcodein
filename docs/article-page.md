@@ -30,7 +30,7 @@ Only `PUBLISHED` articles. Drafts, articles in review, rejected and archived one
 
 The page is static. `getArticlePage()` is a `"use cache"` function (`cacheLife("days")` as a safety net) that loads the article and renders its Markdown. The build prerenders the 50 most recently published articles; any other article is rendered on its first visit and then cached. A build without a database (CI) prerenders a placeholder only.
 
-The cache is refreshed by tag. **Whatever changes public content must revalidate the matching tags**, which for now means the admin app through `POST /api/revalidate` (#20):
+The cache is refreshed by tag. **Whatever changes public content must revalidate the matching tags**, which for now means the admin app through [`POST /api/revalidate`](revalidate-api.md):
 
 | Tag | Revalidate when |
 | --- | --- |

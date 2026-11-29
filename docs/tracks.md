@@ -12,7 +12,7 @@ Code: `apps/web/app/[track]/page.tsx`, `apps/web/app/[track]/[topic]/page.tsx` a
 
 ## Caching
 
-Both pages are static and cached ("use cache") like article pages. The admin app refreshes them through `POST /api/revalidate` (#20) with the tags in [article-page.md](article-page.md#caching):
+Both pages are static and cached ("use cache") like article pages. The admin app refreshes them through [`POST /api/revalidate`](revalidate-api.md) with the tags in [article-page.md](article-page.md#caching):
 
 - Changing a topic's featured article: revalidate `topic:<topicId>` and `track:<trackId>`. The topic page then loads the new article.
 - Adding, removing or reordering topics: `track:<trackId>`.

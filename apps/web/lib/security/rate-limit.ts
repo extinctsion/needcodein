@@ -35,6 +35,8 @@ export const RATE_LIMITS = {
   submit: { limit: 20, windowSeconds: 60 * 60 },
   /** Rendering the editor preview. Per user. */
   preview: { limit: 60, windowSeconds: 60 },
+  /** POST /api/revalidate from the admin app. Per IP; generous, it mainly throttles secret guessing. */
+  revalidate: { limit: 300, windowSeconds: 60 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitPolicy = keyof typeof RATE_LIMITS;
