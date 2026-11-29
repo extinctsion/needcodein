@@ -8,7 +8,7 @@ Served by `app/u/[username]/page.tsx` through a rewrite in `next.config.ts`, lik
 
 The page shows:
 
-- **Header:** avatar, name, `@username`, bio, location, join month, links (GitHub, LinkedIn, website) and stats: published articles, featured articles, reactions on published articles, and followers. The owner sees **Edit profile** (Follow comes with #27).
+- **Header:** avatar, name, `@username`, bio, location, join month, links (GitHub, LinkedIn, website) and stats: published articles, featured articles, reactions on published articles, and followers. The owner sees **Edit profile**; everyone else sees **Follow** (see [feed.md](feed.md#following-people-and-tags)).
 - **Badges:** every badge in the `Badge` table. Earned ones come first (Featured Author leads) with a count; badges not earned yet are greyed out. Featured Author links to the published articles that earned it.
 - **Tabs** (`?tab=comments`, `?tab=bookmarks`): Posts (featured first, then newest), Comments (visible comments on published articles), and Bookmarks. Each lists up to 30 items.
 
@@ -38,6 +38,6 @@ After saving, `updateTag()` refreshes `user:<id>` and `profile-path:<username>`,
 ## Not here yet
 
 - Changing usernames, with redirects from the old one: #41.
-- Follow button and follower lists: #27.
+- Lists of followers and followed accounts.
 - Uploading an avatar: the Google picture is used.
 - Pagination beyond 30 items per tab.

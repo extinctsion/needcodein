@@ -55,6 +55,7 @@ const ORDER = {
   relevant: Prisma.sql`(${REACTIONS} + 1) / power(extract(epoch FROM now() - a."publishedAt") / 86400 + 2, 1.5) DESC`,
   latest: Prisma.sql`a."publishedAt" DESC`,
   top: Prisma.sql`${REACTIONS} DESC`,
+  following: Prisma.sql`a."publishedAt" DESC`,
 };
 const PERIOD_DAYS = { week: 7, month: 30, all: null } as const;
 
@@ -129,8 +130,17 @@ export function toCard(row: Prisma.ArticleGetPayload<{ select: typeof cardSelect
   };
 }
 
-/** The uncached query behind `getFeed`, for tests. */
-export async function loadFeed(db: PrismaClient, query: FeedQuery): Promise<Feed> {
+/**
+ * The uncached query behind `getFeed`, for tests. The Following sort calls it directly with the
+ * reader's id: articles by people they follow or with a tag they follow, newest first.
+ */
+export async function loadFeed(
+  db: PrismaClient,
+  query: FeedQuery,
+  viewerId: string | null = null,
+): Promise<Feed> {
+  if (query.sort === "following" && !viewerId)
+    return { featured: null, articles: [], hasMore: false };
   const visible = {
     status: "PUBLISHED",
     author: { username: { not: null } },
@@ -161,6 +171,7 @@ export async function loadFeed(db: PrismaClient, query: FeedQuery): Promise<Feed
     JOIN "User" u ON u.id = a."authorId"
     WHERE a.status = 'PUBLISHED' AND u.username IS NOT NULL
     ${query.tag ? Prisma.sql`AND EXISTS (SELECT 1 FROM "ArticleTag" at JOIN "Tag" t ON t.id = at."tagId" WHERE at."articleId" = a.id AND t.slug = ${query.tag})` : Prisma.empty}
+    ${query.sort === "following" ? Prisma.sql`AND (a."authorId" IN (SELECT "followingId" FROM "Follow" WHERE "followerId" = ${viewerId}) OR EXISTS (SELECT 1 FROM "ArticleTag" at JOIN "TagFollow" tf ON tf."tagId" = at."tagId" WHERE at."articleId" = a.id AND tf."userId" = ${viewerId}))` : Prisma.empty}
     ${days ? Prisma.sql`AND a."publishedAt" >= now() - make_interval(days => ${days}::int)` : Prisma.empty}
     ${featuredRow ? Prisma.sql`AND a.id <> ${featuredRow.id}` : Prisma.empty}
     ORDER BY ${ORDER[query.sort]}, a."publishedAt" DESC, a.id

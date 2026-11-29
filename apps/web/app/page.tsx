@@ -1,8 +1,12 @@
 import { Suspense, type ReactNode } from "react";
 import { FeedControls, FeedList, FeedSidebarView } from "@/components/feed/feed-view";
-import { Card, Loading, Skeleton, SkeletonCard, SkeletonText } from "@/components/ui";
-import { getFeed, getFeedShell, getFeedSidebar } from "@/lib/feed/public";
-import { parseFeedQuery } from "@/lib/feed/query";
+import { getDb } from "@needcode/db";
+import { Follow } from "@/components/follow";
+import { ButtonLink, Card, Loading, Skeleton, SkeletonCard, SkeletonText } from "@/components/ui";
+import { getCurrentUser } from "@/lib/auth/server";
+import { getFeed, getFeedShell, getFeedSidebar, loadFeed } from "@/lib/feed/public";
+import { feedHref, parseFeedQuery } from "@/lib/feed/query";
+import { routes } from "@/lib/routes";
 
 // The home feed: sorts, tag filter, a featured article and the sidebar. Built from links only.
 // The query string is read at request time, so the feed streams in; the prerendered shell also
@@ -32,12 +36,45 @@ function Columns({ main, sidebar }: { main: ReactNode; sidebar: ReactNode }) {
 
 async function FeedPage({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   const query = parseFeedQuery(await searchParams);
-  const [feed, sidebar] = await Promise.all([getFeed(query), getFeedSidebar()]);
+  // Only the Following sort and tag follow buttons depend on who is looking.
+  const viewer =
+    query.sort === "following" || query.tag ? await getCurrentUser().catch(() => null) : null;
+  const [feed, sidebar] = await Promise.all([
+    query.sort === "following" ? loadFeed(getDb(), query, viewer?.id) : getFeed(query),
+    getFeedSidebar(),
+  ]);
+  const here = feedHref(query);
   return (
     <>
       <FeedControls query={query} filterTags={sidebar.filterTags} />
       <Columns
-        main={<FeedList query={query} feed={feed} />}
+        main={
+          <>
+            {query.tag ? (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="m-0 text-2xl">#{query.tag}</h2>
+                <Follow
+                  viewer={viewer}
+                  target={{ kind: "tag", slug: query.tag }}
+                  name={`#${query.tag}`}
+                  returnTo={here}
+                />
+              </div>
+            ) : null}
+            {query.sort === "following" && !viewer ? (
+              <Card className="flex flex-col items-start gap-3">
+                <p className="m-0 text-muted">
+                  Sign in to see new articles from the people and tags you follow.
+                </p>
+                <ButtonLink href={`${routes.signIn}?next=${encodeURIComponent(here)}`}>
+                  Sign in
+                </ButtonLink>
+              </Card>
+            ) : (
+              <FeedList query={query} feed={feed} />
+            )}
+          </>
+        }
         sidebar={<FeedSidebarView sidebar={sidebar} />}
       />
     </>
