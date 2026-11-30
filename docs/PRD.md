@@ -144,7 +144,7 @@ PUBLISHED ──admin──▶ ARCHIVED (hidden, never hard-deleted)
 
 | Milestone | Scope |
 | --- | --- |
-| **M2 – Grow** | Email notifications and weekly digest, Excalidraw embeds in the editor, series (multi-part posts), RSS feeds, trusted-author fast lane |
+| **M2 – Grow** | Series (multi-part posts, #38). Deferred for now: email notifications and weekly digest, Excalidraw embeds in the editor, RSS feeds, trusted-author fast lane, username changes |
 | **M3 – Engage** | Article revisions shown as diffs, co-authors, polls in articles, public contributor leaderboard |
 | **Later** | Company and interview-round tags, search with typo tolerance (Meilisearch or similar), i18n |
 

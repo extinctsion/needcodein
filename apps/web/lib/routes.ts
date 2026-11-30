@@ -5,6 +5,8 @@ export const routes = {
   write: "/write",
   editArticle: (id: string) => `/write/${encodeURIComponent(id)}`,
   dashboard: "/dashboard",
+  /** Dashboard › Series: the author groups their published articles (#38). */
+  dashboardSeries: "/dashboard/series",
   settings: "/settings",
   dashboardSubmitted: (id: string) => `/dashboard?submitted=${encodeURIComponent(id)}`,
   notifications: "/notifications",

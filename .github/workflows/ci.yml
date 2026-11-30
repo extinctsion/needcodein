@@ -132,5 +132,10 @@ jobs:
           NEXT_TELEMETRY_DISABLED: 1
       - name: Install Chromium
         run: pnpm --filter @needcode/web exec playwright install --with-deps chromium
-      - name: Accessibility checks
+      - name: Accessibility and keyboard checks
         run: pnpm --filter @needcode/web test:a11y
+      # Lighthouse on the home and article pages under 4G throttling: Performance ≥ 90, LCP < 2 s (PRD §10).
+      - name: Performance budget
+        run: |
+          export CHROME_PATH="$(pnpm --filter @needcode/web exec node -e "console.log(require('@playwright/test').chromium.executablePath())")"
+          pnpm --filter @needcode/web test:perf

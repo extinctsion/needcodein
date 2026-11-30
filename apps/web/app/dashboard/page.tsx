@@ -27,7 +27,12 @@ export default function DashboardPage({ searchParams }: PageProps<"/dashboard">)
     <main className="mx-auto flex w-full max-w-page flex-1 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="m-0 text-[32px] leading-tight sm:text-[40px]">My articles</h1>
-        <ButtonLink href={routes.write}>Write an article</ButtonLink>
+        <div className="flex flex-wrap gap-3">
+          <ButtonLink href={routes.dashboardSeries} variant="secondary">
+            My series
+          </ButtonLink>
+          <ButtonLink href={routes.write}>Write an article</ButtonLink>
+        </div>
       </div>
       <Suspense fallback={<SkeletonCardList label="Loading your articles…" />}>
         <MyArticles searchParams={searchParams} />

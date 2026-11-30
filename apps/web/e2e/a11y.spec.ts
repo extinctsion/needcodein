@@ -12,7 +12,15 @@ const SIGNED_OUT = [
   "/sign-in",
   "/search?q=hashing",
 ];
-const SIGNED_IN = ["/", "/write", "/@riya", "/dashboard", "/notifications", "/settings"];
+const SIGNED_IN = [
+  "/",
+  "/write",
+  "/@riya",
+  "/dashboard",
+  "/dashboard/series",
+  "/notifications",
+  "/settings",
+];
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 // A session for the seeded writer, made directly in the database: dev login is off in builds.
@@ -62,5 +70,58 @@ for (const theme of ["light", "dark"] as const) {
         ).toEqual([]);
       });
     }
+  }
+}
+
+// Keyboard: Tab from the top of each page. Focus starts on the skip link, then every stop must be
+// on screen with a visible focus outline, and focus must keep moving (no trap).
+const TAB_STOPS = 40;
+for (const signedIn of [false, true]) {
+  for (const path of signedIn ? SIGNED_IN : SIGNED_OUT) {
+    test(`keyboard ${signedIn ? "signed in" : "signed out"} ${path}`, async ({ page, context }) => {
+      if (signedIn) {
+        await context.addCookies([
+          {
+            domain: "localhost",
+            path: "/",
+            secure: true,
+            name: "__Host-needcode_session",
+            value: token,
+          },
+        ]);
+      }
+      await page.goto(path);
+      const problems: string[] = [];
+      let previous = "";
+      for (let i = 0; i < TAB_STOPS; i++) {
+        await page.keyboard.press("Tab");
+        const stop = await page.evaluate(() => {
+          const el = document.activeElement as HTMLElement | null;
+          if (!el || el === document.body) return null;
+          // Scrolled into view by the browser; a zero-size box is focus on something invisible.
+          const box = el.getBoundingClientRect();
+          const style = getComputedStyle(el);
+          const label = `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}"`;
+          return {
+            label,
+            // A per-element marker: two links with the same markup are still different stops.
+            id: (el.dataset.kbd ??= String(Math.random())),
+            visible: box.width > 0 && box.height > 0,
+            ring: style.outlineStyle !== "none" || style.boxShadow !== "none",
+            skip: el.getAttribute("href") === "#main",
+          };
+        });
+        if (!stop) break; // wrapped past the last stop
+        if (i === 0 && !stop.skip) problems.push(`first stop is ${stop.label}, not the skip link`);
+        if (!stop.visible) problems.push(`${stop.label} is focused but not visible`);
+        if (!stop.ring) problems.push(`${stop.label} has no visible focus indicator`);
+        if (stop.id === previous) {
+          problems.push(`focus is stuck on ${stop.label}`);
+          break;
+        }
+        previous = stop.id;
+      }
+      expect(problems).toEqual([]);
+    });
   }
 }

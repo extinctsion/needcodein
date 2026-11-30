@@ -32,3 +32,5 @@ playwright-report/
 
 # generated Prisma client (run `pnpm db:generate`)
 packages/db/src/generated/
+# Lighthouse CI reports (pnpm --filter @needcode/web test:perf)
+.lighthouseci/

@@ -2,6 +2,13 @@
 
 All notable changes to `@needcode/db`. Versions follow the rules in [`docs/db-package.md`](../../docs/db-package.md#versioning).
 
+## 0.4.1 - 2026-11-30
+
+Schema for series (#38). Migration `20261130090000_series`; every new column is nullable, so existing rows are untouched.
+
+- `Series` model: `authorId` (→ `User`, cascade), `title`, `createdAt`, `updatedAt`. An author's ordered group of their published articles.
+- `Article.seriesId` (→ `Series`, set null) and `Article.seriesPosition`, indexed on `(seriesId, seriesPosition)`. Set by the author on the public site; the admin app only reads them.
+
 ## 0.4.0 - 2026-11-29
 
 Scheduled publishing (admin #26) and a `featureArticle()` the admin app can call inside its own transaction. Migration `20261129180000_scheduled_publishing`; the new column is nullable, so existing rows are untouched.

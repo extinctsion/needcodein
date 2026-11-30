@@ -130,6 +130,24 @@ export async function seed(db: PrismaClient): Promise<void> {
     });
   }
 
+  // Series: found by author and title, so seeding twice keeps one.
+  for (const sr of data.series) {
+    const authorId = userId(sr.author);
+    const found = await db.series.findFirst({
+      where: { authorId, title: sr.title },
+      select: { id: true },
+    });
+    const { id } =
+      found ??
+      (await db.series.create({ data: { authorId, title: sr.title }, select: { id: true } }));
+    for (const [position, key] of sr.parts.entries()) {
+      await db.article.update({
+        where: { id: articleId(key) },
+        data: { seriesId: id, seriesPosition: position },
+      });
+    }
+  }
+
   // First Article badge for everyone with a published article, linked to their earliest one.
   const firstArticleBadge = must(badgeIds.get("first-article"), "badge first-article");
   const firsts = new Map<string, string>();

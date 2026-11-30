@@ -67,7 +67,19 @@ pnpm --filter @needcode/web exec playwright install chromium   # once
 pnpm --filter @needcode/web test:a11y
 ```
 
+The same spec also tabs through each page from the top: the first stop must be the skip link, and every stop must be on screen with a visible focus outline, without trapping focus.
+
 When you add a page, add its path to the lists at the top of the spec.
+
+### Performance budget
+
+`apps/web/lighthouserc.json` runs Lighthouse three times each on the home page and a seeded article page, with 4G throttling applied in the browser (`throttlingMethod: devtools`), and fails if the median run scores below 90 on Performance or takes 2 s or more for LCP (PRD §10). CI runs it after the accessibility checks. Locally, after `pnpm build` with a seeded database:
+
+```bash
+CHROME_PATH=/path/to/chrome pnpm --filter @needcode/web test:perf
+```
+
+Reports are written to `apps/web/.lighthouseci/`. Lighthouse's default simulated throttling reports a much later LCP (about 3.3 s) on a local server, because it assumes the page waits for the JavaScript to run. The body is in the static HTML, so real 4G measures about 1.7 s; the budget uses the real measurement.
 
 ## Brand assets and metadata
 
