@@ -43,6 +43,8 @@ export type DashboardArticle = {
   publishedAt: string | null;
   /** SCHEDULED articles: when they go live. */
   scheduledFor: string | null;
+  /** New tags the author proposed, waiting for an admin. Only the author sees these. */
+  proposedTags: string[];
   /** Published articles: the open edit, if any. */
   revision: { status: RevisionStatus; updatedAt: string } | null;
   /**
@@ -81,6 +83,7 @@ export async function loadDashboard(
         submittedAt: true,
         publishedAt: true,
         scheduledFor: true,
+        proposedTags: true,
         topic: { select: { title: true, track: { select: { title: true } } } },
         revisions: {
           where: { status: { in: [...OPEN_REVISION_STATUSES] } },
@@ -142,6 +145,7 @@ export async function loadDashboard(
       submittedAt: row.submittedAt?.toISOString() ?? null,
       publishedAt: row.publishedAt?.toISOString() ?? null,
       scheduledFor: row.scheduledFor?.toISOString() ?? null,
+      proposedTags: row.proposedTags,
       revision: revision
         ? { status: revision.status, updatedAt: revision.updatedAt.toISOString() }
         : null,

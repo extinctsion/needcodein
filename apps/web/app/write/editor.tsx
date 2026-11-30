@@ -109,7 +109,10 @@ export function ArticleEditor({
   const [body, setBody] = useState(initial.bodyMarkdown);
   const [coverUrl, setCoverUrl] = useState(initial.coverUrl);
   const [topic, setTopic] = useState(initial.topicId);
-  const [tagText, setTagText] = useState(initial.tags.join(", "));
+  // Ends with a comma so saved proposals count as finished tags (see savableTags).
+  const [tagText, setTagText] = useState(
+    [...initial.tags, ...initial.proposedTags].map((tag) => `${tag}, `).join(""),
+  );
   const knownTags = useMemo(() => new Set(tags.map((tag) => tag.slug)), [tags]);
 
   const fields = useMemo<DraftFields>(
@@ -118,7 +121,7 @@ export function ArticleEditor({
       bodyMarkdown: body,
       coverUrl,
       topicId: topic,
-      tags: savableTags(tagText, knownTags),
+      ...savableTags(tagText, knownTags),
     }),
     [title, body, coverUrl, topic, tagText, knownTags],
   );

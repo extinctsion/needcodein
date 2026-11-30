@@ -11,6 +11,7 @@ type ArticleRow = {
   bodyMarkdown: string;
   coverUrl: string | null;
   topicId: string | null;
+  proposedTags: string[];
   updatedAt: Date;
   createdAt: Date;
 };
@@ -359,6 +360,89 @@ describe("saveDraft: checks", () => {
   });
 });
 
+describe("saveDraft: proposed tags", () => {
+  it("saves new tags as proposals next to existing tags", async () => {
+    const result = await create({ tags: ["caching"], proposedTags: ["redis", "#Kafka"] });
+    expect(fake.articles.get(result.id)!.proposedTags).toEqual(["redis", "kafka"]);
+    expect([...fake.articleTags]).toEqual([`${result.id}|t-cache`]);
+    const loaded = await loadArticleForEditor(fake.db, "u1", result.id);
+    expect(loaded).toMatchObject({ tags: ["caching"], proposedTags: ["redis", "kafka"] });
+  });
+
+  it("refuses more than two proposals, or more than four tags in all", async () => {
+    for (const change of [
+      { proposedTags: ["redis", "kafka", "grpc"] },
+      { tags: ["caching", "systemdesign"], proposedTags: ["redis", "kafka", "grpc"] },
+    ]) {
+      const result = await saveDraft(deps, "u1", {
+        id: null,
+        expectedUpdatedAt: null,
+        fields: fields(change),
+      });
+      expect(result, JSON.stringify(change)).toMatchObject({
+        ok: false,
+        problem: "invalid",
+        field: "tags",
+      });
+    }
+    expect(fake.articles.size).toBe(0);
+  });
+
+  it("allows four tags when two of them are proposals", async () => {
+    const result = await create({
+      tags: ["caching", "systemdesign"],
+      proposedTags: ["redis", "kafka"],
+    });
+    expect(fake.articles.get(result.id)!.proposedTags).toEqual(["redis", "kafka"]);
+  });
+
+  it("saves a proposal that matches an existing tag as a normal tag", async () => {
+    const result = await create({ proposedTags: ["systemdesign", "redis"] });
+    expect(fake.articles.get(result.id)!.proposedTags).toEqual(["redis"]);
+    expect([...fake.articleTags]).toEqual([`${result.id}|t-sd`]);
+  });
+
+  it("rate-limits saves that add proposals, not saves that keep them", async () => {
+    let calls = 0;
+    let limited: string | null = null;
+    deps.limitProposals = async () => {
+      calls++;
+      return limited;
+    };
+    const first = await create({ proposedTags: ["redis"] });
+    expect(calls).toBe(1);
+    // Autosaving the same proposal again doesn't count.
+    const second = await saveDraft(deps, "u1", {
+      id: first.id,
+      expectedUpdatedAt: first.updatedAt,
+      fields: fields({ bodyMarkdown: "more", proposedTags: ["redis"] }),
+    });
+    expect(second.ok).toBe(true);
+    expect(calls).toBe(1);
+    // A new one does, and is refused when over the limit.
+    limited = "Slow down.";
+    const third = await saveDraft(deps, "u1", {
+      id: first.id,
+      expectedUpdatedAt: second.ok ? second.updatedAt : null,
+      fields: fields({ proposedTags: ["redis", "kafka"] }),
+    });
+    expect(third).toMatchObject({ ok: false, field: "tags", message: "Slow down." });
+    expect(fake.articles.get(first.id)!.proposedTags).toEqual(["redis"]);
+  });
+
+  it("can't add proposals to a published article", async () => {
+    const draft = await create();
+    fake.articles.get(draft.id)!.status = "PUBLISHED";
+    const result = await saveDraft(deps, "u1", {
+      id: draft.id,
+      expectedUpdatedAt: draft.updatedAt,
+      fields: fields({ proposedTags: ["redis"] }),
+    });
+    expect(result).toMatchObject({ ok: false, problem: "not_editable" });
+    expect(fake.articles.get(draft.id)!.proposedTags).toEqual([]);
+  });
+});
+
 describe("loadArticleForEditor", () => {
   it("loads the author's own article with its tags", async () => {
     const draft = await create({ tags: ["systemdesign", "caching"] });
@@ -372,6 +456,7 @@ describe("loadArticleForEditor", () => {
       coverUrl: null,
       topicId: null,
       tags: ["caching", "systemdesign"],
+      proposedTags: [],
       revision: null,
       latestNote: null,
     });

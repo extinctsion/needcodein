@@ -35,6 +35,8 @@ export const RATE_LIMITS = {
   upload: { limit: 30, windowSeconds: 60 * 60 },
   /** Editor autosave and "Save draft". Autosave runs at most every couple of seconds. Per user. */
   draftSave: { limit: 120, windowSeconds: 60 },
+  /** Saves that propose new tags; each one lands in the admins' review queue. Per user. */
+  tagProposal: { limit: 10, windowSeconds: 24 * 60 * 60 },
   /** Sending an article or an edit for review. Per user. */
   submit: { limit: 20, windowSeconds: 60 * 60 },
   /** Rendering the editor preview. Per user. */

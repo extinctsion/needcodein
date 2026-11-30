@@ -51,6 +51,7 @@ async function NewArticle({ searchParams }: { searchParams: PageProps<"/write">[
         coverUrl: null,
         topicId,
         tags: [],
+        proposedTags: [],
       }}
       topics={topics}
       tags={tags}
