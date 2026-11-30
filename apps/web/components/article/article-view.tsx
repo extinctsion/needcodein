@@ -185,6 +185,8 @@ export function ArticleView({ article }: { article: ArticlePage }) {
           </div>
         </article>
 
+        {article.series ? <SeriesNav series={article.series} /> : null}
+
         {topic ? (
           <section aria-labelledby="other-approaches" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -281,5 +283,54 @@ export function ArticleView({ article }: { article: ArticlePage }) {
         ) : null}
       </aside>
     </main>
+  );
+}
+
+/** The series this article belongs to (#38): every part in order, plus previous and next. */
+function SeriesNav({ series }: { series: NonNullable<ArticlePage["series"]> }) {
+  const index = series.parts.findIndex((part) => part.current);
+  const previous = series.parts[index - 1];
+  const next = series.parts[index + 1];
+  const step = "inline-flex min-h-11 items-center font-semibold text-accent-text";
+  return (
+    <Card as="nav" aria-labelledby="series-heading" className="flex flex-col gap-3 p-5">
+      <div>
+        <p className="m-0 font-sans text-[13px] font-semibold tracking-[0.06em] text-muted uppercase">
+          Series · Part {index + 1} of {series.parts.length}
+        </p>
+        <h2 id="series-heading" className="m-0 text-xl font-semibold">
+          {series.title}
+        </h2>
+      </div>
+      <ol className="m-0 flex list-decimal flex-col gap-1 pl-6">
+        {series.parts.map((part) => (
+          <li key={part.href}>
+            {part.current ? (
+              <span aria-current="page" className="font-semibold">
+                {part.title}
+              </span>
+            ) : (
+              <NextLink href={part.href} className="text-text underline-offset-4 hover:underline">
+                {part.title}
+              </NextLink>
+            )}
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap justify-between gap-3 border-t border-border pt-3">
+        {previous ? (
+          <NextLink href={previous.href} className={step}>
+            ← Previous: {previous.title}
+          </NextLink>
+        ) : (
+          <span />
+        )}
+        {next ? (
+          <NextLink href={next.href} className={step}>
+            Next: {next.title} →
+          </NextLink>
+        ) : null}
+      </div>
+    </Card>
   );
 }

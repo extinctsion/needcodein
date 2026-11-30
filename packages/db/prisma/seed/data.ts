@@ -689,3 +689,12 @@ export const progress: { user: string; topic: string }[] = [
 export const extraBadges: { user: string; badge: string }[] = [
   { user: "riya", badge: "top-commenter" },
 ];
+
+/** Series (#38): an author's published articles, as parts in this order. */
+export const series: { author: string; title: string; parts: string[] }[] = [
+  {
+    author: "arjun",
+    title: "Scaling reads and writes",
+    parts: ["twitter-arjun", "consistent-hashing-arjun"],
+  },
+];

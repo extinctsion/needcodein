@@ -24,6 +24,8 @@ export const articleTags = {
   trackPath: (slug: string) => `track-path:${slug}`,
   /** A topic address, for the same reason. */
   topicPath: (track: string, topic: string) => `topic-path:${track}/${topic}`,
+  /** A series' title and parts (#38): every part's page shows them. */
+  series: (id: string) => `series:${id}`,
   /** The home feed and its sidebar: any publish, archive, featuring or topic change. */
   feed: "feed",
 } as const;
@@ -72,6 +74,11 @@ export type ArticlePage = {
   } | null;
   otherApproaches: ArticleCardData[];
   nextInTrack: { topicTitle: string; trackTitle: string; href: string } | null;
+  /** The series this article is a part of (#38), with its published parts in order. */
+  series: {
+    title: string;
+    parts: { title: string; href: string; current: boolean }[];
+  } | null;
 };
 
 const articleHref = routes.article;
@@ -173,6 +180,17 @@ export async function loadArticlePage(
           badges: { select: { badge: { select: { slug: true, name: true } } } },
         },
       },
+      series: {
+        select: {
+          id: true,
+          title: true,
+          articles: {
+            where: { status: "PUBLISHED" },
+            orderBy: { seriesPosition: "asc" },
+            select: { id: true, title: true, slug: true },
+          },
+        },
+      },
       topic: {
         select: {
           id: true,
@@ -188,7 +206,8 @@ export async function loadArticlePage(
   if (!article) return null;
   tag(articleTags.article(article.id), articleTags.user(article.author.id));
 
-  const { author, topic } = article;
+  const { author, topic, series } = article;
+  if (series) tag(articleTags.series(series.id));
   const deleted = author.deletedAt !== null;
   const badgeCounts = new Map<string, { slug: string; name: string; count: number }>();
   if (!deleted) {
@@ -275,6 +294,18 @@ export async function loadArticlePage(
       : null,
     otherApproaches,
     nextInTrack,
+    // A series of one isn't worth showing. Parts share the author, so they share the address.
+    series:
+      series && series.articles.length > 1 && author.username
+        ? {
+            title: series.title,
+            parts: series.articles.map((part) => ({
+              title: part.title,
+              href: articleHref(author.username!, part.slug),
+              current: part.id === article.id,
+            })),
+          }
+        : null,
   };
 }
 

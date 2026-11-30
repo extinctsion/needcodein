@@ -12,7 +12,15 @@ const SIGNED_OUT = [
   "/sign-in",
   "/search?q=hashing",
 ];
-const SIGNED_IN = ["/", "/write", "/@riya", "/dashboard", "/notifications", "/settings"];
+const SIGNED_IN = [
+  "/",
+  "/write",
+  "/@riya",
+  "/dashboard",
+  "/dashboard/series",
+  "/notifications",
+  "/settings",
+];
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 // A session for the seeded writer, made directly in the database: dev login is off in builds.

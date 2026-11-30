@@ -57,8 +57,9 @@ Every model has a `cuid` string `id` unless noted; join tables use composite pri
 
 | Model | Notes |
 | --- | --- |
-| `Article` | `authorId`, optional `topicId` (null for standalone posts), `slug` unique per author, `title`, `coverUrl`, `bodyMarkdown`, `bodyHtml` (sanitised cache), `status`, `rankInTopic` (order among alternatives), `readingMinutes`, `submittedAt`, `publishedAt`, `archivedAt`, `assigneeId` / `assignedAt` (reviewer assigned in the admin app; never shown publicly), `searchVector`. Never hard-deleted: archive instead. |
+| `Article` | `authorId`, optional `topicId` (null for standalone posts), `slug` unique per author, `title`, `coverUrl`, `bodyMarkdown`, `bodyHtml` (sanitised cache), `status`, `rankInTopic` (order among alternatives), `readingMinutes`, `submittedAt`, `publishedAt`, `archivedAt`, `assigneeId` / `assignedAt` (reviewer assigned in the admin app; never shown publicly), `seriesId` / `seriesPosition` (its place in a series), `searchVector`. Never hard-deleted: archive instead. |
 | `ArticleRevision` | An edit to a published article (`title`, `bodyMarkdown`, `status`, `updatedAt`, `submittedAt`, `assigneeId` / `assignedAt`). Starts as `DRAFT`; the live article is unchanged until it is approved. At most one open revision per article (partial unique index). |
+| `Series` | An author's ordered group of their own published articles (`authorId`, `title`). Parts are the articles with its `seriesId`, ordered by `seriesPosition`. Deleting it leaves the articles published. See [`series.md`](series.md). |
 | `ReviewNote` | A reviewer's `decision` and `note` on an article, optionally tied to a revision. |
 | `Tag`, `ArticleTag` | Tags (`slug` unique) and the article ↔ tag join. |
 

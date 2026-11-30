@@ -2,8 +2,12 @@
 
 All notable changes to `@needcode/db`. Versions follow the rules in [`docs/db-package.md`](../../docs/db-package.md#versioning).
 
-## Unreleased
+## 0.3.2 - 2026-11-30
 
+Schema for series (#38). Migration `20261130090000_series`; every new column is nullable, so existing rows are untouched.
+
+- `Series` model: `authorId` (→ `User`, cascade), `title`, `createdAt`, `updatedAt`. An author's ordered group of their published articles.
+- `Article.seriesId` (→ `Series`, set null) and `Article.seriesPosition`, indexed on `(seriesId, seriesPosition)`. Set by the author on the public site; the admin app only reads them.
 - `notifyFollowersOfNewArticle(db, { articleId, articleTitle, authorId })`: creates `FOLLOWED_AUTHOR_POSTED` for every follower of the author who is not deleted or banned, in one `createMany`. The admin app calls it once, when an article is first published (not for approved edits). Accepts a transaction client. Returns the count created.
 
 ## 0.3.1 - 2026-11-29
