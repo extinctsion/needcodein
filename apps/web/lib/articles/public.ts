@@ -198,7 +198,7 @@ export async function loadArticlePage(
           title: true,
           position: true,
           featuredArticleId: true,
-          track: { select: { id: true, slug: true, title: true } },
+          track: { select: { id: true, slug: true, title: true, publishedAt: true } },
         },
       },
     },
@@ -206,7 +206,10 @@ export async function loadArticlePage(
   if (!article) return null;
   tag(articleTags.article(article.id), articleTags.user(article.author.id));
 
-  const { author, topic, series } = article;
+  const { author, series } = article;
+  // A topic in a hidden track isn't shown; `track:<id>` brings it back when the track is published.
+  if (article.topic) tag(articleTags.track(article.topic.track.id));
+  const topic = article.topic?.track.publishedAt ? article.topic : null;
   if (series) tag(articleTags.series(series.id));
   const deleted = author.deletedAt !== null;
   const badgeCounts = new Map<string, { slug: string; name: string; count: number }>();

@@ -78,7 +78,7 @@ export async function loadSearch(
       FROM "Topic" tp
       JOIN "Track" tr ON tr.id = tp."trackId",
         websearch_to_tsquery('english', ${q}) q
-      WHERE tp."searchVector" @@ q
+      WHERE tp."searchVector" @@ q AND tr."publishedAt" IS NOT NULL
       ORDER BY ts_rank(tp."searchVector", q) DESC,
         tr.position, tp.position
       LIMIT ${TOPIC_LIMIT}`,
@@ -130,7 +130,8 @@ export async function loadSuggestions(db: PrismaClient, q: string): Promise<stri
   const rows = await db.$queryRaw<{ title: string }[]>`
     WITH q AS (SELECT to_tsquery('english', ${tsquery}) AS q)
     (SELECT tp.title, 1 AS kind, ts_rank(tp."searchVector", q.q) AS rank
-      FROM "Topic" tp, q WHERE tp."searchVector" @@ q.q)
+      FROM "Topic" tp JOIN "Track" tr ON tr.id = tp."trackId", q
+      WHERE tp."searchVector" @@ q.q AND tr."publishedAt" IS NOT NULL)
     UNION ALL
     (SELECT a.title, 2, ts_rank(a."searchVector", q.q)
       FROM "Article" a JOIN "User" u ON u.id = a."authorId", q

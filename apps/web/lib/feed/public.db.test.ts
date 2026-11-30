@@ -116,7 +116,12 @@ describe.skipIf(!url)("loadFeed", () => {
   it("puts the newest featured article on top of Relevant, once", async () => {
     const author = await user();
     const track = await db.track.create({
-      data: { slug: `t-${run}`, title: `Track ${run}`, position: 1000 + n },
+      data: {
+        slug: `t-${run}`,
+        title: `Track ${run}`,
+        position: 1000 + n,
+        publishedAt: new Date(),
+      },
     });
     const topic = await db.topic.create({
       data: { trackId: track.id, slug: "twitter", title: "Design Twitter", position: 1 },

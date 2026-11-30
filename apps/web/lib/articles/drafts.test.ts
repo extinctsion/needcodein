@@ -49,7 +49,7 @@ function fakeDb() {
         tags.filter((t) => !where?.slug || where.slug.in.includes(t.slug)),
     },
     topic: {
-      findUnique: async ({ where }: { where: { id: string } }) =>
+      findFirst: async ({ where }: { where: { id: string } }) =>
         topics.has(where.id) ? { id: where.id } : null,
     },
     mediaAsset: {
@@ -149,6 +149,7 @@ function fakeDb() {
 
   return {
     db: db as unknown as PrismaClient,
+    topics,
     articles,
     articleTags,
     failNextCreates: (n: number) => {
@@ -328,6 +329,17 @@ describe("saveDraft: checks", () => {
       fields: fields({ topicId: "nope" }),
     });
     expect(topic).toMatchObject({ ok: false, problem: "invalid", field: "topicId" });
+  });
+
+  it("keeps a topic the draft already has after its track is hidden", async () => {
+    const draft = await create({ topicId: "topic-1" });
+    fake.topics.delete("topic-1"); // The query no longer finds it, as for a hidden track.
+    const saved = await saveDraft(deps, "u1", {
+      id: draft.id,
+      expectedUpdatedAt: draft.updatedAt,
+      fields: fields({ topicId: "topic-1", title: "Edited" }),
+    });
+    expect(saved.ok).toBe(true);
   });
 
   it("only accepts the author's own confirmed uploads as a cover", async () => {

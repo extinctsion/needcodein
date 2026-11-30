@@ -59,6 +59,7 @@ export async function loadTrackPage(
       slug: true,
       title: true,
       description: true,
+      publishedAt: true,
       topics: {
         orderBy: { position: "asc" },
         select: {
@@ -80,7 +81,9 @@ export async function loadTrackPage(
     },
   });
   if (!track) return null;
+  // Tagged even when hidden, so revalidating `track:<id>` on publish shows it.
   tag(articleTags.track(track.id));
+  if (!track.publishedAt) return null;
 
   return {
     id: track.id,
@@ -128,14 +131,15 @@ export async function loadTopicPage(
       slug: true,
       title: true,
       summary: true,
-      track: { select: { slug: true, title: true } },
+      track: { select: { id: true, slug: true, title: true, publishedAt: true } },
       featuredArticle: {
         select: { slug: true, status: true, author: { select: { username: true } } },
       },
     },
   });
   if (!topic) return null;
-  tag(articleTags.topic(topic.id));
+  tag(articleTags.topic(topic.id), articleTags.track(topic.track.id));
+  if (!topic.track.publishedAt) return null;
 
   const article = topic.featuredArticle;
   const username = article?.status === "PUBLISHED" ? article.author.username : null;
@@ -149,16 +153,17 @@ export async function loadTopicPage(
     title: topic.title,
     summary: topic.summary,
     href: routes.topic(topic.track.slug, topic.slug),
-    track: topic.track,
+    track: { title: topic.track.title, slug: topic.track.slug },
     featured,
     alternatives,
   };
 }
 
-/** Every track and topic address, to prerender at build time. [] without a database (CI). */
+/** Every published track and topic address, to prerender at build time. [] without a database (CI). */
 export async function trackParams(): Promise<{ track: string; topics: string[] }[]> {
   try {
     const tracks = await getDb().track.findMany({
+      where: { publishedAt: { not: null } },
       select: { slug: true, topics: { select: { slug: true } } },
     });
     return tracks.map((t) => ({ track: t.slug, topics: t.topics.map((topic) => topic.slug) }));

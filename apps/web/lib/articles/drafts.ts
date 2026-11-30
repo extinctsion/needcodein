@@ -155,6 +155,7 @@ export async function saveDraft(
           title: true,
           slug: true,
           proposedTags: true,
+          topicId: true,
         },
       })
     : null;
@@ -170,9 +171,10 @@ export async function saveDraft(
     if (limited) return invalid({ field: "tags", message: limited });
   }
 
-  if (fields.topicId) {
-    const topic = await db.topic.findUnique({
-      where: { id: fields.topicId },
+  // A topic the draft already has stays, so hiding a track never blocks its drafts' autosave.
+  if (fields.topicId && fields.topicId !== existing?.topicId) {
+    const topic = await db.topic.findFirst({
+      where: { id: fields.topicId, track: { publishedAt: { not: null } } },
       select: { id: true },
     });
     if (!topic) return invalid({ field: "topicId", message: "That topic doesn't exist any more." });
@@ -335,6 +337,7 @@ export async function loadEditorOptions(
 ): Promise<{ topics: TopicGroup[]; tags: TagOption[] }> {
   const [tracks, tags] = await Promise.all([
     db.track.findMany({
+      where: { publishedAt: { not: null } },
       orderBy: { position: "asc" },
       select: {
         id: true,

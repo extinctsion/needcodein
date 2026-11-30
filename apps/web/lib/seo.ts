@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { cacheLife, cacheTag } from "next/cache";
-import { getDb } from "@needcode/db";
+import { getDb, type PrismaClient } from "@needcode/db";
 import { articleTags, type ArticlePage } from "@/lib/articles/public";
 import { routes } from "@/lib/routes";
 import { SITE_NAME } from "@/lib/site";
@@ -87,36 +87,7 @@ export async function getSitemapData(): Promise<SitemapData> {
   cacheLife("hours");
   cacheTag(articleTags.feed);
   try {
-    const db = getDb();
-    const [tracks, articles] = await Promise.all([
-      db.track.findMany({
-        select: {
-          slug: true,
-          updatedAt: true,
-          topics: { select: { slug: true, updatedAt: true } },
-        },
-      }),
-      db.article.findMany({
-        where: { status: "PUBLISHED", author: { username: { not: null }, bannedAt: null } },
-        orderBy: { publishedAt: "desc" },
-        select: { slug: true, updatedAt: true, author: { select: { username: true } } },
-      }),
-    ]);
-    const profiles = new Map<string, Date>();
-    for (const a of articles) {
-      const username = a.author.username!;
-      const seen = profiles.get(username);
-      if (!seen || seen < a.updatedAt) profiles.set(username, a.updatedAt);
-    }
-    return {
-      tracks,
-      articles: articles.map((a) => ({
-        slug: a.slug,
-        username: a.author.username!,
-        updatedAt: a.updatedAt,
-      })),
-      profiles: [...profiles].map(([username, updatedAt]) => ({ username, updatedAt })),
-    };
+    return await loadSitemapData(getDb());
   } catch (error) {
     console.warn("Empty sitemap: the database isn't reachable.", (error as Error).message);
     return { tracks: [], articles: [], profiles: [] };
@@ -142,5 +113,39 @@ export function robotsRules(base: URL): MetadataRoute.Robots {
       ],
     },
     sitemap: new URL("/sitemap.xml", base).href,
+  };
+}
+
+/** The uncached query behind `getSitemapData`, for tests. Hidden tracks are left out. */
+export async function loadSitemapData(db: PrismaClient): Promise<SitemapData> {
+  const [tracks, articles] = await Promise.all([
+    db.track.findMany({
+      where: { publishedAt: { not: null } },
+      select: {
+        slug: true,
+        updatedAt: true,
+        topics: { select: { slug: true, updatedAt: true } },
+      },
+    }),
+    db.article.findMany({
+      where: { status: "PUBLISHED", author: { username: { not: null }, bannedAt: null } },
+      orderBy: { publishedAt: "desc" },
+      select: { slug: true, updatedAt: true, author: { select: { username: true } } },
+    }),
+  ]);
+  const profiles = new Map<string, Date>();
+  for (const a of articles) {
+    const username = a.author.username!;
+    const seen = profiles.get(username);
+    if (!seen || seen < a.updatedAt) profiles.set(username, a.updatedAt);
+  }
+  return {
+    tracks,
+    articles: articles.map((a) => ({
+      slug: a.slug,
+      username: a.author.username!,
+      updatedAt: a.updatedAt,
+    })),
+    profiles: [...profiles].map(([username, updatedAt]) => ({ username, updatedAt })),
   };
 }

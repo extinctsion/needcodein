@@ -15,7 +15,7 @@ Content-Type: application/json
 ```
 
 - `REVALIDATE_SECRET` is the same value in both apps, different per deploy context ([deployment.md](deployment.md)).
-- `tags` (optional): cache tags, 1–256 characters each. The tags and when to send them are in [article-page.md](article-page.md#caching) and [tracks.md](tracks.md); the helpers are `articleTags` in `apps/web/lib/articles/public.ts`.
+- `tags` (optional): cache tags, 1–256 characters each. The tags and when to send them are in [article-page.md](article-page.md#caching) and [tracks.md](tracks.md); the helpers are `articleTags` in `apps/web/lib/articles/public.ts`. Publishing or hiding a track needs no new tag: send `track:<trackId>` and `feed` ([tracks.md](tracks.md#caching)).
 - `paths` (optional): site paths starting with `/`, at most 1024 characters each. Prefer tags; paths are for pages that have no tag.
 - At least one tag or path, at most 100 of each. Duplicates are dropped.
 

@@ -8,6 +8,8 @@ Static top-level pages win over `/<track>`, so a track can't use the slug of one
 
 Admins create tracks in the admin app. A track with `publishedAt = null` is hidden from the public site, with its topics, until an admin publishes it; tracks that existed before `db-v0.5.0` were published by the migration.
 
+Hidden means hidden everywhere public (issue #96): the track and topic pages answer 404 and aren't prerendered, and the track is left out of the feed sidebar ("Tracks" and "Can you write it better?"), the featured card, the sitemap, topic results and suggestions in search, reader progress, and the editor's topic picker. `saveDraft` rejects a topic in a hidden track, except one the draft already has, so hiding a track never breaks autosave. An article in a hidden topic stays readable at `/@username/slug`, without its topic, "Other approaches" or "Next in track".
+
 ## What they show
 
 - **Track page:** the track's title and description, then its topics in admin-defined order (`Topic.position`). Each topic shows its featured article (title, author, reading time) or "No featured article yet".
@@ -31,6 +33,7 @@ Both pages are static and cached ("use cache") like article pages. The admin app
 - Changing a topic's featured article: revalidate `topic:<topicId>` and `track:<trackId>`. The topic page then loads the new article.
 - Adding, removing or reordering topics: `track:<trackId>`.
 - A track or topic created at an address that was visited before (cached as "not found"): `track-path:<slug>` or `topic-path:<track>/<topic>`.
+- Publishing or hiding a track (setting or clearing `publishedAt`): `track:<trackId>` and `feed`. The track page, its topic pages and its articles carry `track:<trackId>` even while hidden; `feed` covers the sidebar, the featured card, the sitemap and search. The editor's topic picker isn't cached.
 
 The build prerenders every track and topic. Without a database (CI) it prerenders a placeholder only.
 

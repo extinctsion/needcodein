@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { createPrismaClient, type ArticleStatus, type PrismaClient } from "@needcode/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { loadSitemapData } from "@/lib/seo";
 import { loadTopicPage, loadTrackPage } from "./public";
 
 const url = process.env.TEST_DATABASE_URL;
@@ -25,7 +26,12 @@ describe.skipIf(!url)("track and topic pages", () => {
       data: { email: `t${run}-${++n}@example.com`, username: `t${run}-${n}`, name: "Writer" },
     });
     const track = await db.track.create({
-      data: { slug: `track-${run}-${++n}`, title: "Track", position: 100 + n },
+      data: {
+        slug: `track-${run}-${++n}`,
+        title: "Track",
+        position: 100 + n,
+        publishedAt: new Date(),
+      },
     });
     const topic = (position: number) =>
       db.topic.create({
@@ -119,5 +125,24 @@ describe.skipIf(!url)("track and topic pages", () => {
     const { track } = await setup();
     expect(await loadTrackPage(db, `missing-${run}`, tag)).toBeNull();
     expect(await loadTopicPage(db, track.slug, `missing-${run}`, tag)).toBeNull();
+  });
+
+  it("hides an unpublished track and its topics, and shows them once published", async () => {
+    const { track, topic } = await setup();
+    const t = await topic(1);
+    await db.track.update({ where: { id: track.id }, data: { publishedAt: null } });
+
+    tags = [];
+    expect(await loadTrackPage(db, track.slug, tag)).toBeNull();
+    expect(await loadTopicPage(db, track.slug, t.slug, tag)).toBeNull();
+    // Revalidating `track:<id>` on publish refreshes both cached 404s.
+    expect(tags.filter((x) => x === `track:${track.id}`)).toHaveLength(2);
+    const sitemap = await loadSitemapData(db);
+    expect(sitemap.tracks.map((x) => x.slug)).not.toContain(track.slug);
+
+    await db.track.update({ where: { id: track.id }, data: { publishedAt: new Date() } });
+    expect(await loadTrackPage(db, track.slug, tag)).not.toBeNull();
+    expect(await loadTopicPage(db, track.slug, t.slug, tag)).not.toBeNull();
+    expect((await loadSitemapData(db)).tracks.map((x) => x.slug)).toContain(track.slug);
   });
 });
