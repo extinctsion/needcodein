@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:a11y": "playwright test"
+    "test:a11y": "playwright test",
+    "test:perf": "pnpm dlx @lhci/cli@0.15.1 autorun"
   },
   "dependencies": {
     "@needcode/db": "workspace:*",
