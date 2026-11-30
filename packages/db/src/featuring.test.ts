@@ -116,6 +116,58 @@ describe.skipIf(!url)("featureArticle", () => {
     expect(replaced).toBe(1);
   });
 
+  it("moves the previous featured article to the top of the alternatives", async () => {
+    const { topic, alice, bob, article } = await fixture("rank");
+    const a = await article(alice.id, "a");
+    const b = await article(bob.id, "b");
+    const c = await article(bob.id, "c");
+    await db.article.update({ where: { id: c.id }, data: { rankInTopic: 0 } });
+    await featureArticle(db, { topicId: topic.id, articleId: a.id });
+
+    await featureArticle(db, { topicId: topic.id, articleId: b.id });
+
+    const rank = async (id: string) =>
+      (await db.article.findUniqueOrThrow({ where: { id } })).rankInTopic;
+    expect(await rank(a.id)).toBe(0);
+    expect(await rank(c.id)).toBe(1);
+  });
+
+  it("can skip the badge", async () => {
+    const { topic, alice, article } = await fixture("no-badge");
+    const a = await article(alice.id, "a");
+
+    const result = await featureArticle(db, {
+      topicId: topic.id,
+      articleId: a.id,
+      awardBadge: false,
+    });
+
+    expect(result).toEqual({ changed: true, previousArticleId: null, badgeAwarded: false });
+    expect(await db.userBadge.count({ where: { userId: alice.id } })).toBe(0);
+    const types = (await db.notification.findMany({ where: { userId: alice.id } })).map(
+      (n) => n.type,
+    );
+    expect(types).toEqual(["ARTICLE_FEATURED"]);
+  });
+
+  it("joins the caller's transaction and rolls back with it", async () => {
+    const { topic, alice, article } = await fixture("tx");
+    const a = await article(alice.id, "a");
+
+    await expect(
+      db.$transaction(async (tx) => {
+        await featureArticle(tx, { topicId: topic.id, articleId: a.id });
+        throw new Error("caller failed");
+      }),
+    ).rejects.toThrow("caller failed");
+
+    expect(
+      (await db.topic.findUniqueOrThrow({ where: { id: topic.id } })).featuredArticleId,
+    ).toBeNull();
+    expect(await db.userBadge.count({ where: { userId: alice.id } })).toBe(0);
+    expect(await db.notification.count({ where: { userId: alice.id } })).toBe(0);
+  });
+
   it("rejects unpublished articles and articles from another topic, changing nothing", async () => {
     const { topic, alice, article } = await fixture("reject");
     const draft = await article(alice.id, "draft", "DRAFT");

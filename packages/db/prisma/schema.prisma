@@ -36,6 +36,8 @@ enum ArticleStatus {
   IN_REVIEW
   CHANGES_REQUESTED
   REJECTED
+  /// Approved, waiting for scheduledFor; the admin app's scheduled job publishes it.
+  SCHEDULED
   PUBLISHED
   ARCHIVED
 }
@@ -227,6 +229,8 @@ model Article {
   readingMinutes Int                      @default(1)
   submittedAt    DateTime?
   publishedAt    DateTime?
+  /// When a SCHEDULED article goes live. Null for every other status.
+  scheduledFor   DateTime?
   archivedAt     DateTime?
   /// Reviewer the submission is assigned to (admin only; never shown on the public site).
   assigneeId     String?
@@ -260,6 +264,7 @@ model Article {
   @@index([authorId, status])
   @@index([assigneeId, status])
   @@index([seriesId, seriesPosition])
+  @@index([status, scheduledFor])
   @@index([searchVector], type: Gin)
 }
 

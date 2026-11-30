@@ -57,13 +57,13 @@ Every model has a `cuid` string `id` unless noted; join tables use composite pri
 
 | Model | Notes |
 | --- | --- |
-| `Article` | `authorId`, optional `topicId` (null for standalone posts), `slug` unique per author, `title`, `coverUrl`, `bodyMarkdown`, `bodyHtml` (sanitised cache), `status`, `rankInTopic` (order among alternatives), `readingMinutes`, `submittedAt`, `publishedAt`, `archivedAt`, `assigneeId` / `assignedAt` (reviewer assigned in the admin app; never shown publicly), `seriesId` / `seriesPosition` (its place in a series), `searchVector`. Never hard-deleted: archive instead. |
+| `Article` | `authorId`, optional `topicId` (null for standalone posts), `slug` unique per author, `title`, `coverUrl`, `bodyMarkdown`, `bodyHtml` (sanitised cache), `status`, `rankInTopic` (order among alternatives), `readingMinutes`, `submittedAt`, `publishedAt`, `scheduledFor` (when a `SCHEDULED` article goes live), `archivedAt`, `assigneeId` / `assignedAt` (reviewer assigned in the admin app; never shown publicly), `seriesId` / `seriesPosition` (its place in a series), `searchVector`. Never hard-deleted: archive instead. |
 | `ArticleRevision` | An edit to a published article (`title`, `bodyMarkdown`, `status`, `updatedAt`, `submittedAt`, `assigneeId` / `assignedAt`). Starts as `DRAFT`; the live article is unchanged until it is approved. At most one open revision per article (partial unique index). |
 | `Series` | An author's ordered group of their own published articles (`authorId`, `title`). Parts are the articles with its `seriesId`, ordered by `seriesPosition`. Deleting it leaves the articles published. See [`series.md`](series.md). |
 | `ReviewNote` | A reviewer's `decision` and `note` on an article, optionally tied to a revision. |
 | `Tag`, `ArticleTag` | Tags (`slug` unique) and the article ↔ tag join. |
 
-Article lifecycle (`ArticleStatus`): `DRAFT → SUBMITTED → IN_REVIEW → PUBLISHED | CHANGES_REQUESTED | REJECTED`, and `PUBLISHED → ARCHIVED`. See PRD §4. Who may make each transition is defined once in `@needcode/db` (`canTransitionArticle`, `canTransitionRevision`) and used by both apps; see [`articles.md`](articles.md).
+Article lifecycle (`ArticleStatus`): `DRAFT → SUBMITTED → IN_REVIEW → PUBLISHED | CHANGES_REQUESTED | REJECTED`, `IN_REVIEW → SCHEDULED → PUBLISHED`, and `PUBLISHED → ARCHIVED`. See PRD §4. Who may make each transition is defined once in `@needcode/db` (`canTransitionArticle`, `canTransitionRevision`) and used by both apps; see [`articles.md`](articles.md).
 
 ### Community
 
@@ -83,7 +83,7 @@ Article lifecycle (`ArticleStatus`): `DRAFT → SUBMITTED → IN_REVIEW → PUBL
 | `Badge` | Definitions with a stable `slug`, e.g. `featured-author`. |
 | `UserBadge` | An award: `userId`, `badgeId`, optional `articleId` (the article that earned it) and `awardedById`. Unique on `(userId, badgeId, articleId)`. Kept when the article is later replaced as featured. |
 
-Featuring an article and awarding its badge must happen **in one transaction**. Always use `featureArticle()` from `@needcode/db`, which does both and notifies the new and previous authors. Never set `Topic.featuredArticleId` directly.
+Featuring an article and awarding its badge must happen **in one transaction**. Always use `featureArticle()` from `@needcode/db`, which does both, moves the previous featured article to the top of the alternatives and notifies the new and previous authors. Pass a transaction client to run it inside your own transaction, and `awardBadge: false` to feature without the badge. Never set `Topic.featuredArticleId` directly.
 
 ### Moderation and admin
 
