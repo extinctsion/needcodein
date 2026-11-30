@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+import { RESERVED_SLUGS } from "@needcode/db/rules";
 import { describe, expect, it } from "vitest";
 import {
   RESERVED_USERNAMES,
@@ -102,5 +104,19 @@ describe("usernameCandidates", () => {
     for (const candidate of usernameCandidates({ name: "x".repeat(40) }, [9999])) {
       expect(validateUsername(candidate).ok).toBe(true);
     }
+  });
+});
+
+describe("RESERVED_SLUGS", () => {
+  it("covers every top-level route, so no track slug can shadow one", () => {
+    const routes = readdirSync(new URL("../app", import.meta.url), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && !/^[[(_]/.test(entry.name))
+      .map((entry) => entry.name);
+    expect(routes.filter((route) => !RESERVED_SLUGS.has(route))).toEqual([]);
+  });
+
+  it("leaves the seeded track slugs to usernames only", () => {
+    expect(RESERVED_SLUGS.has("system-design")).toBe(false);
+    expect(validateUsername("system-design")).toMatchObject({ ok: false, problem: "reserved" });
   });
 });

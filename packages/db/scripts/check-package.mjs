@@ -39,6 +39,8 @@ for (const required of [
   "dist/index.d.ts",
   "dist/enums.js",
   "dist/enums.d.ts",
+  "dist/rules.js",
+  "dist/rules.d.ts",
 ]) {
   if (!files.includes(required)) fail(`missing ${required}`);
 }
@@ -80,6 +82,8 @@ for (const name of [
 if (index.readingMinutes("hello") !== 1) fail("readingMinutes() is broken in the bundle");
 const enums = await import(pathToFileURL(join(pkgDir, "dist/enums.js")).href);
 if (enums.Role?.ADMIN !== "ADMIN") fail("dist/enums.js does not export Role");
+const rules = await import(pathToFileURL(join(pkgDir, "dist/rules.js")).href);
+if (!rules.RESERVED_SLUGS?.has("api")) fail("dist/rules.js does not export RESERVED_SLUGS");
 
 // 4. Types: a consumer using the published entry points typechecks.
 writeFileSync(

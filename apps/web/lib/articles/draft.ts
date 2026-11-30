@@ -1,4 +1,5 @@
 import type { ArticleStatus, ReviewDecision, RevisionStatus } from "@needcode/db/enums";
+import { MAX_ARTICLE_TAGS } from "@needcode/db/rules";
 
 // Rules for article drafts, shared by the editor (instant feedback) and the server (the real
 // check). Plain module: safe in client components. See docs/editor.md.
@@ -6,7 +7,7 @@ import type { ArticleStatus, ReviewDecision, RevisionStatus } from "@needcode/db
 export const TITLE_MAX_LENGTH = 150;
 /** About 15,000 words: far more than any article needs, small enough to render quickly. */
 export const BODY_MAX_LENGTH = 100_000;
-export const MAX_TAGS = 4;
+export const MAX_TAGS = MAX_ARTICLE_TAGS;
 export const SLUG_MAX_LENGTH = 80;
 
 /** Statuses a writer can edit in the editor. Published articles get revisions instead (#17). */

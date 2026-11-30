@@ -64,7 +64,7 @@ export async function seed(db: PrismaClient): Promise<void> {
     const trackFields = { title: t.title, description: t.description, position: trackPosition };
     const track = await db.track.upsert({
       where: { slug: t.slug },
-      create: { slug: t.slug, ...trackFields },
+      create: { slug: t.slug, ...trackFields, publishedAt: new Date() },
       update: trackFields,
     });
     for (const [position, topic] of t.topics.entries()) {

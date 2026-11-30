@@ -2,6 +2,8 @@
 // Profiles live at /@username. Usernames are stored lowercase only, and the database enforces that
 // with a CHECK constraint, so the unique index makes them unique case-insensitively.
 
+import { RESERVED_SLUGS } from "@needcode/db/rules";
+
 export const USERNAME_MIN_LENGTH = 3;
 export const USERNAME_MAX_LENGTH = 30;
 
@@ -9,110 +11,14 @@ export const USERNAME_MAX_LENGTH = 30;
 const USERNAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
- * Names that would be confusing on a profile (`/@admin`), impersonate the team, or clash with
- * site routes and words the code treats specially. Compared after lowercasing.
+ * The shared reserved words (see `RESERVED_SLUGS` in `@needcode/db/rules`), plus the seeded track
+ * slugs: a profile named after a track would be confusing. Compared after lowercasing.
  */
 export const RESERVED_USERNAMES: ReadonlySet<string> = new Set([
-  // The team and staff roles
-  "admin",
-  "administrator",
-  "admins",
-  "mod",
-  "moderator",
-  "moderators",
-  "reviewer",
-  "reviewers",
-  "staff",
-  "team",
-  "official",
-  "support",
-  "help",
-  "helpdesk",
-  "security",
-  "abuse",
-  "contact",
-  "info",
-  "noreply",
-  "no-reply",
-  "postmaster",
-  "webmaster",
-  "hostmaster",
-  "root",
-  "system",
-  "sysadmin",
-  "owner",
-  // The brand
-  "needcode",
-  "needcodein",
-  "needcode-in",
-  "needcode-team",
-  "needcode-admin",
-  "needcode-support",
-  // Routes and sections of the site
-  "about",
-  "api",
-  "app",
-  "account",
-  "accounts",
-  "auth",
-  "blog",
-  "bookmarks",
-  "code-of-conduct",
-  "dashboard",
-  "docs",
-  "drafts",
+  ...RESERVED_SLUGS,
   "dsa",
   "dsa-patterns",
-  "edit",
-  "editor",
-  "explore",
-  "feed",
-  "following",
-  "home",
-  "login",
-  "logout",
-  "media",
-  "new",
-  "notifications",
-  "onboarding",
-  "privacy",
-  "profile",
-  "register",
-  "rss",
-  "search",
-  "settings",
-  "sign-in",
-  "sign-out",
-  "sign-up",
-  "signin",
-  "signout",
-  "signup",
-  "sitemap",
-  "static",
   "system-design",
-  "tag",
-  "tags",
-  "terms",
-  "topic",
-  "topics",
-  "track",
-  "tracks",
-  "write",
-  "www",
-  // Words the app shows or uses instead of a real person
-  "anonymous",
-  "deleted",
-  "deleted-user",
-  "everyone",
-  "guest",
-  "me",
-  "null",
-  "nobody",
-  "undefined",
-  "unknown",
-  "user",
-  "users",
-  "you",
 ]);
 
 export type UsernameProblem = "required" | "too_short" | "too_long" | "format" | "reserved";

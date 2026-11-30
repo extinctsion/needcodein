@@ -15,6 +15,7 @@ export {
   type NotificationPayloads,
 } from "./notifications";
 export { readingMinutes } from "./reading-time";
+export { MAX_ARTICLE_TAGS, MAX_PROPOSED_TAGS, RESERVED_SLUGS } from "./rules";
 export {
   ARTICLE_TRANSITIONS,
   AUTHOR_EDITABLE_ARTICLE_STATUSES,
