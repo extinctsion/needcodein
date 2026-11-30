@@ -5,10 +5,17 @@ needcode is hosted on **Netlify**, with **Neon** Postgres. Production is at **ht
 | Deploy | When | Database | Migrations |
 | --- | --- | --- | --- |
 | **Production** | Every push to `main` | Neon `main` branch | `prisma migrate deploy` in the Netlify build, before `next build` |
-| **Deploy preview** | Every pull request | The shared deploy-preview database (seed data only), or Neon `preview/pr-<number>` when [`preview-db.yml`](../.github/workflows/preview-db.yml) is set up | `prisma migrate deploy` in the Netlify build, before `next build` (skipped if `DIRECT_URL` isn't set) |
-| **Branch deploy** (if enabled) | Pushes to other branches | The shared deploy-preview database | Same as deploy previews |
+| **Deploy preview** | Every pull request | Neon `preview` branch (seed data only), or `preview/pr-<number>` when [`preview-db.yml`](../.github/workflows/preview-db.yml) is set up | `prisma migrate deploy` in the Netlify build, before `next build` (skipped if `DIRECT_URL` isn't set) |
+| **Branch deploy** (if enabled) | Pushes to other branches | Neon `preview` branch | Same as deploy previews |
 
-Previews share one database unless the per-PR workflow is set up (its variables and secrets aren't set today, so it skips). Every pull request's migrations reach that shared database when its preview builds, before the pull request is merged. Migrations are additive (see [Production deploys and migrations](#production-deploys-and-migrations)), so other previews keep working. A migration from a pull request that is later closed stays in the shared database; wipe it with `pnpm db:reset` (step 1) if that matters.
+In Netlify, `DATABASE_URL` and `DIRECT_URL` have **different values per deploy context**: Production points at the production branch; Deploy Previews, Branch deploys and Preview Server point at the `preview` branch. Never give previews the production values: preview builds run migrations, so they would apply a pull request's unmerged migrations to production.
+
+Previews share the `preview` branch, so every pull request's migrations reach it when its preview builds, before the pull request is merged. Migrations are additive (see [Production deploys and migrations](#production-deploys-and-migrations)), so other previews keep working. To start it over (for example after a closed pull request left a migration behind), wipe and seed it from your machine:
+
+```bash
+DIRECT_URL='<preview direct URL>' DATABASE_URL='<preview pooled URL>' pnpm db:reset
+DIRECT_URL='<preview direct URL>' DATABASE_URL='<preview pooled URL>' pnpm db:seed
+```
 
 Config lives in [`apps/web/netlify.toml`](../apps/web/netlify.toml). Netlify installs the Next.js adapter (OpenNext) automatically.
 
