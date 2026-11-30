@@ -64,6 +64,19 @@ describe("article transitions", () => {
     ).toBe(false);
   });
 
+  it("lets reviewers schedule, unschedule and publish early, never authors", () => {
+    for (const [from, to] of [
+      ["IN_REVIEW", "SCHEDULED"],
+      ["SCHEDULED", "PUBLISHED"],
+      ["SCHEDULED", "IN_REVIEW"],
+    ] as const) {
+      expect(canTransitionArticle(from, to, as(reviewer))).toEqual({ ok: true });
+      expect(canTransitionArticle(from, to, as(author)).ok).toBe(false);
+    }
+    expect(canTransitionArticle("SUBMITTED", "SCHEDULED", as(reviewer)).ok).toBe(false);
+    expect(canTransitionArticle("SCHEDULED", "DRAFT", as(author)).ok).toBe(false);
+  });
+
   it("leaves archiving and direct publishing to admins", () => {
     expect(canTransitionArticle("PUBLISHED", "ARCHIVED", as(admin))).toEqual({ ok: true });
     expect(canTransitionArticle("ARCHIVED", "PUBLISHED", as(admin))).toEqual({ ok: true });

@@ -13,6 +13,8 @@ export const DASHBOARD_FILTERS = {
   drafts: { label: "Drafts", statuses: ["DRAFT"] },
   review: { label: "In review", statuses: ["SUBMITTED", "IN_REVIEW"] },
   changes: { label: "Changes requested", statuses: ["CHANGES_REQUESTED"] },
+  // Approved and waiting for its publish time: not live yet, so not under "Published".
+  scheduled: { label: "Scheduled", statuses: ["SCHEDULED"] },
   published: { label: "Published", statuses: ["PUBLISHED"] },
   rejected: { label: "Rejected", statuses: ["REJECTED"] },
   archived: { label: "Archived", statuses: ["ARCHIVED"] },
@@ -39,6 +41,8 @@ export type DashboardArticle = {
   updatedAt: string;
   submittedAt: string | null;
   publishedAt: string | null;
+  /** SCHEDULED articles: when they go live. */
+  scheduledFor: string | null;
   /** Published articles: the open edit, if any. */
   revision: { status: RevisionStatus; updatedAt: string } | null;
   /**
@@ -76,6 +80,7 @@ export async function loadDashboard(
         updatedAt: true,
         submittedAt: true,
         publishedAt: true,
+        scheduledFor: true,
         topic: { select: { title: true, track: { select: { title: true } } } },
         revisions: {
           where: { status: { in: [...OPEN_REVISION_STATUSES] } },
@@ -136,6 +141,7 @@ export async function loadDashboard(
       updatedAt: row.updatedAt.toISOString(),
       submittedAt: row.submittedAt?.toISOString() ?? null,
       publishedAt: row.publishedAt?.toISOString() ?? null,
+      scheduledFor: row.scheduledFor?.toISOString() ?? null,
       revision: revision
         ? { status: revision.status, updatedAt: revision.updatedAt.toISOString() }
         : null,

@@ -2,8 +2,14 @@
 
 All notable changes to `@needcode/db`. Versions follow the rules in [`docs/db-package.md`](../../docs/db-package.md#versioning).
 
-## Unreleased
+## 0.4.0 - 2026-11-29
 
+Scheduled publishing (admin #26) and a `featureArticle()` the admin app can call inside its own transaction. Migration `20261129180000_scheduled_publishing`; the new column is nullable, so existing rows are untouched.
+
+- `ArticleStatus.SCHEDULED` and `Article.scheduledFor`, indexed on `(status, scheduledFor)` for the scheduled job. New transitions: `IN_REVIEW → SCHEDULED`, `SCHEDULED → PUBLISHED` and `SCHEDULED → IN_REVIEW`, by a reviewer who isn't the author. See `docs/articles.md`. **Adding the enum value can break an exhaustive `switch` or `Record` on `ArticleStatus`.**
+- `featureArticle()` accepts a transaction client and then joins that transaction instead of opening its own.
+- `featureArticle()` takes `awardBadge` (default `true`). With `false` it neither looks up nor awards the badge.
+- **Behaviour change:** `featureArticle()` now moves the previous featured article to `rankInTopic` 0 and shifts the other ranked alternatives down by one, as the admin app already did.
 - `notifyFollowersOfNewArticle(db, { articleId, articleTitle, authorId })`: creates `FOLLOWED_AUTHOR_POSTED` for every follower of the author who is not deleted or banned, in one `createMany`. The admin app calls it once, when an article is first published (not for approved edits). Accepts a transaction client. Returns the count created.
 
 ## 0.3.1 - 2026-11-29
