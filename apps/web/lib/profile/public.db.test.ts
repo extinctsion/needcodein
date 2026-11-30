@@ -47,7 +47,12 @@ describe.skipIf(!url)("profile", () => {
     const [featured, plain] = [await article(author.id), await article(author.id)];
     await article(author.id, "DRAFT");
     const track = await db.track.create({
-      data: { slug: `t-${run}-${++n}`, title: "Track", position: 1000 + n },
+      data: {
+        slug: `t-${run}-${++n}`,
+        title: "Track",
+        position: 1000 + n,
+        publishedAt: new Date(),
+      },
     });
     await db.topic.create({
       data: {

@@ -150,7 +150,7 @@ export async function loadFeed(
   const featuredRow =
     query.sort === "relevant"
       ? await db.article.findFirst({
-          where: { ...visible, featuredIn: { isNot: null } },
+          where: { ...visible, featuredIn: { is: { track: { publishedAt: { not: null } } } } },
           orderBy: { publishedAt: "desc" },
           select: {
             ...cardSelect,
@@ -207,6 +207,7 @@ export async function loadFeed(
 export async function loadFeedSidebar(db: PrismaClient): Promise<FeedSidebar> {
   const [tracks, wanted, tagCounts] = await Promise.all([
     db.track.findMany({
+      where: { publishedAt: { not: null } },
       orderBy: { position: "asc" },
       select: {
         slug: true,
@@ -219,7 +220,10 @@ export async function loadFeedSidebar(db: PrismaClient): Promise<FeedSidebar> {
       },
     }),
     db.topic.findMany({
-      where: { OR: [{ featuredArticleId: null }, { needsBetterArticle: true }] },
+      where: {
+        track: { publishedAt: { not: null } },
+        OR: [{ featuredArticleId: null }, { needsBetterArticle: true }],
+      },
       orderBy: [
         { needsBetterArticle: "desc" },
         { track: { position: "asc" } },

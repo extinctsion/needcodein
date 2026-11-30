@@ -103,7 +103,7 @@ describe.skipIf(!url)("loadArticlePage", () => {
 
   it("lists other approaches, featured first, and the next topic in the track", async () => {
     const track = await db.track.create({
-      data: { slug: `track-${run}`, title: "System Design", position: 99 },
+      data: { slug: `track-${run}`, title: "System Design", position: 99, publishedAt: new Date() },
     });
     const [first, , third] = await Promise.all(
       [1, 2, 3].map((position) =>

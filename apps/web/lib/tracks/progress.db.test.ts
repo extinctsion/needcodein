@@ -20,7 +20,7 @@ describe.skipIf(!url)("track progress", () => {
   it("marks topics complete idempotently and counts them per track", async () => {
     const me = await db.user.create({ data: { email: `tp${run}@example.com` } });
     const track = await db.track.create({
-      data: { slug: `tp-${run}`, title: "Track", position: 9000 },
+      data: { slug: `tp-${run}`, title: "Track", position: 9000, publishedAt: new Date() },
     });
     const topic = (slug: string, position: number) =>
       db.topic.create({ data: { trackId: track.id, slug, title: slug, position } });

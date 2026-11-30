@@ -23,7 +23,7 @@ describe.skipIf(!url)("loadSearch", () => {
       await db.user.create({ data: { email: `${username}@example.com`, username, name: "S" } })
     ).id;
     const track = await db.track.create({
-      data: { slug: `t-${word}`, title: "Track", position: 9000 },
+      data: { slug: `t-${word}`, title: "Track", position: 9000, publishedAt: new Date() },
     });
     const topic = await db.topic.create({
       data: { trackId: track.id, slug: "topic", title: `Design ${word}land`, position: 1 },
@@ -72,6 +72,17 @@ describe.skipIf(!url)("loadSearch", () => {
     const byTag = await loadSearch(db, { q: `${word}tag`, page: 1 });
     expect(byTag.articles.map((a) => a.title)).toEqual(["Tag only"]);
     expect(byTag.tags).toEqual([{ slug: `${word}-tag`, name: `${word}tag` }]);
+  });
+
+  it("leaves out topics in hidden tracks", async () => {
+    const hidden = await db.track.create({
+      data: { slug: `h-${word}`, title: "Hidden", position: 9001 },
+    });
+    await db.topic.create({
+      data: { trackId: hidden.id, slug: "topic", title: `Secret ${word}hid`, position: 1 },
+    });
+    expect((await loadSearch(db, { q: `${word}hid`, page: 1 })).topics).toEqual([]);
+    expect(await loadSuggestions(db, `${word}hid`)).toEqual([]);
   });
 
   it("pages like the feed", async () => {

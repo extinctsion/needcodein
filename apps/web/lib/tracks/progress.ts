@@ -11,14 +11,18 @@ export type TrackProgressSummary = {
   total: number;
 };
 
-/** Marks a topic complete (or not). Idempotent. False when the topic doesn't exist. */
+/** Marks a topic complete (or not). Idempotent. False when the topic doesn't exist or is hidden. */
 export async function setTopicComplete(
   db: PrismaClient,
   userId: string,
   topicId: string,
   done: boolean,
 ): Promise<boolean> {
-  if (!(await db.topic.findUnique({ where: { id: topicId }, select: { id: true } }))) return false;
+  const topic = await db.topic.findFirst({
+    where: { id: topicId, track: { publishedAt: { not: null } } },
+    select: { id: true },
+  });
+  if (!topic) return false;
   if (done) {
     await db.trackProgress.upsert({
       where: { userId_topicId: { userId, topicId } },
@@ -46,7 +50,7 @@ export async function trackProgress(
   trackId?: string,
 ): Promise<TrackProgressSummary[]> {
   const tracks = await db.track.findMany({
-    where: trackId ? { id: trackId } : undefined,
+    where: { publishedAt: { not: null }, ...(trackId ? { id: trackId } : {}) },
     orderBy: { position: "asc" },
     select: {
       slug: true,
