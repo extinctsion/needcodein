@@ -50,7 +50,7 @@ The current LeetCode profile analyzer is retired, because it depends on LeetCode
 
 ## 4. Core concepts
 
-- **Track:** an ordered learning path. Two tracks at launch: **System Design** and **DSA Patterns**.
+- **Track:** an ordered learning path. Two tracks at launch: **System Design** and **DSA Patterns**. Admins add more from the admin app; a new track stays hidden until it is published (`publishedAt`).
 - **Topic:** one subject within a track, such as "Design Twitter". It has a stable URL like `/system-design/twitter` and a position in its track.
 - **Article:** written by a user. It can belong to a topic or stand alone as a general post.
 - **Featured article:** a topic has at most one. Its URL always shows that article.
@@ -156,9 +156,9 @@ The schema lives in this repo in `packages/db` and is published as **`@needcode/
 | --- | --- |
 | `User` | id, email (unique), googleSub (unique), username (unique), name, avatarUrl, bio, links, role, bannedAt, deletedAt, createdAt |
 | `Session` | id (hashed), userId, expiresAt, userAgent, ip, app (`WEB` or `ADMIN`) |
-| `Track` | id, slug, title, description, position |
+| `Track` | id, slug, title, description, position, publishedAt? (null hides it from the public site) |
 | `Topic` | id, trackId, slug, title, summary, position, featuredArticleId (nullable, unique), needsBetterArticle |
-| `Article` | id, authorId, topicId?, slug, title, coverUrl, bodyMarkdown, bodyHtml (sanitized, cached), status, rankInTopic, readingMinutes, publishedAt, scheduledFor?, assigneeId?, assignedAt, search vector |
+| `Article` | id, authorId, topicId?, slug, title, coverUrl, bodyMarkdown, bodyHtml (sanitized, cached), status, rankInTopic, readingMinutes, publishedAt, scheduledFor?, assigneeId?, assignedAt, proposedTags (new tag slugs awaiting admin approval), search vector |
 | `ArticleRevision` | id, articleId, bodyMarkdown, title, status, assigneeId?, assignedAt, createdAt (pending edits to live articles) |
 | `Tag`, `ArticleTag`, `TagFollow` | tags and who follows them |
 | `Comment` | id, articleId, authorId, parentId?, body, hiddenAt, deletedAt |
@@ -178,7 +178,7 @@ Rules enforced in the database where possible:
 - Unique reactions, bookmarks and follows.
 - Featuring an article and awarding its badge happen in **one transaction**.
 
-Reviewer assignments (`assigneeId`) and reply templates are admin-only data: public queries never select them.
+Reviewer assignments (`assigneeId`) and reply templates are admin-only data: public queries never select them. Proposed tags (`Article.proposedTags`) are seen only by the author and admins; a `Tag` row is created only when an admin approves one during review. An article has at most 4 tags (approved plus proposed), and at most 2 proposed (`MAX_ARTICLE_TAGS` and `MAX_PROPOSED_TAGS` in `@needcode/db/rules`).
 
 ## 8. Architecture
 

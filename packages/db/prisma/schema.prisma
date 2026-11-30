@@ -175,8 +175,10 @@ model Track {
   title       String
   description String?
   position    Int
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  /// Null hides the track (and its topics) from the public site; set by admins when it's ready.
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   topics Topic[]
 
@@ -239,6 +241,9 @@ model Article {
   seriesId       String?
   /// Order within the series, lower first. Set together with `seriesId`.
   seriesPosition Int?
+  /// New tag slugs the author asked for (#94). No `Tag` row exists until an admin approves one
+  /// during review. Author and admin only: public queries never read this field.
+  proposedTags   String[]                 @default([])
   createdAt      DateTime                 @default(now())
   updatedAt      DateTime                 @updatedAt
   /// Generated column (title weight A, body weight B) with a GIN index; see the init migration.

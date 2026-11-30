@@ -9,7 +9,7 @@ import { build } from "esbuild";
 rmSync("dist", { recursive: true, force: true });
 
 await build({
-  entryPoints: { index: "src/index.ts", enums: "src/enums.ts" },
+  entryPoints: { index: "src/index.ts", enums: "src/enums.ts", rules: "src/rules.ts" },
   outdir: "dist",
   bundle: true,
   splitting: true,

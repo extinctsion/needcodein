@@ -4,7 +4,9 @@ Learning tracks at **`/<track>`** and topics at **`/<track>/<topic>`**. PRD §4 
 
 Code: `apps/web/app/[track]/page.tsx`, `apps/web/app/[track]/[topic]/page.tsx` and `apps/web/lib/tracks/public.ts`. Build links with `routes.track()` and `routes.topic()`.
 
-Static top-level pages win over `/<track>`, so a track can't use the slug of one: `search`, `write`, `dashboard`, `settings`, `notifications`, `sign-in`, `onboarding`, `terms`, `privacy`, `code-of-conduct`, `licence`.
+Static top-level pages win over `/<track>`, so a track can't use the slug of one. The list is `RESERVED_SLUGS` in `@needcode/db/rules`, shared with usernames and the admin app; a test in `apps/web/lib/username.test.ts` fails if a top-level route is missing from it. Add new routes there.
+
+Admins create tracks in the admin app. A track with `publishedAt = null` is hidden from the public site, with its topics, until an admin publishes it; tracks that existed before `db-v0.5.0` were published by the migration.
 
 ## What they show
 

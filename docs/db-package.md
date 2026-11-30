@@ -14,6 +14,7 @@ GitHub Packages only accepts npm packages scoped to the account that owns the re
 | --- | --- |
 | `dist/index.js` | ESM bundle: `getDb()`, `createPrismaClient()`, `featureArticle()`, `readingMinutes()`, `consumeRateLimit()`, `pruneRateLimits()`, `PrismaClient`, `Prisma`, every enum. Server only. |
 | `dist/enums.js` | Enum values only, safe for client components (`@needcode/db/enums`). |
+| `dist/rules.js` | Shared constants (tag limits, `RESERVED_SLUGS`), safe for client components (`@needcode/db/rules`). |
 | `dist/**/*.d.ts` | Types, including the model types (`User`, `Article`, ...) and Prisma input types. |
 | `prisma/schema.prisma` | The schema, for reference (`@needcode/db/schema.prisma`). |
 | `CHANGELOG.md`, `README.md` | |

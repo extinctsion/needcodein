@@ -2,6 +2,16 @@
 
 All notable changes to `@needcode/db`. Versions follow the rules in [`docs/db-package.md`](../../docs/db-package.md#versioning).
 
+## 0.5.0 - 2026-11-30
+
+Proposed tags, hidden tracks and shared reserved slugs (#94). Migration `20261130120000_proposed_tags_track_published`.
+
+- `Article.proposedTags` (`String[]`, default `[]`): new tag slugs the author asked for. No `Tag` row exists until an admin approves one during review: create the `Tag` and `ArticleTag`, and remove the slug from `proposedTags`. Public queries never read this field.
+- `Track.publishedAt` (nullable): null hides the track and its topics from the public site. **The migration sets it to now for every existing track**; tracks created afterwards start hidden unless `publishedAt` is set.
+- New entry point `@needcode/db/rules` (also exported from the main entry), safe in client components:
+  - `RESERVED_SLUGS`: words no username or track slug may use, including every top-level route of the public site. Moved from `apps/web/lib/username.ts`. The existing track slugs (`system-design`, `dsa-patterns`, `dsa`) are no longer in it, so existing tracks pass the check; the public site still reserves them for usernames.
+  - `MAX_ARTICLE_TAGS` (4, approved plus proposed) and `MAX_PROPOSED_TAGS` (2).
+
 ## 0.4.1 - 2026-11-30
 
 Schema for series (#38). Migration `20261130090000_series`; every new column is nullable, so existing rows are untouched.
