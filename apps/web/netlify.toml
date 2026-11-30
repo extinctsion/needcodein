@@ -5,9 +5,10 @@
 # The Next.js adapter (OpenNext) is installed automatically; do not add it as a plugin.
 
 [build]
-  # Branch deploys and deploy previews: build only. Their databases are migrated by
-  # .github/workflows/preview-db.yml, never by Netlify.
-  command = "pnpm --filter @needcode/web build"
+  # Deploy previews and branch deploys apply pending migrations to their database first,
+  # so a pull request that changes the schema can prerender. That database holds seed data
+  # only, never production data. Skipped when DIRECT_URL isn't available (e.g. a fork PR).
+  command = '([ -z "$DIRECT_URL" ] || pnpm db:deploy) && pnpm --filter @needcode/web build'
   publish = "apps/web/.next"
 
 [build.environment]
