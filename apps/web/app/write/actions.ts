@@ -42,7 +42,13 @@ export async function saveDraftAction(input: {
     const id = typeof input?.id === "string" ? input.id : null;
     const expectedUpdatedAt =
       typeof input?.expectedUpdatedAt === "string" ? input.expectedUpdatedAt : null;
-    return saveDraft({ db: getDb(), media: mediaConfig() }, user.id, {
+    const limitProposals = async () => {
+      const proposals = await checkRateLimit("tagProposal", { userId: user.id });
+      return proposals.ok
+        ? null
+        : "You've proposed a lot of new tags today. Use existing tags for now, or try again tomorrow.";
+    };
+    return saveDraft({ db: getDb(), media: mediaConfig(), limitProposals }, user.id, {
       id,
       expectedUpdatedAt,
       fields: input?.fields,

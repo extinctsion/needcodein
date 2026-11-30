@@ -29,6 +29,11 @@ export type DraftDeps = {
   /** Media settings, or null when uploads aren't configured (then no cover can be set). */
   media: Pick<MediaConfig, "publicUrl"> | null;
   now?: () => Date;
+  /**
+   * Counts a save that adds new tag proposals against the author's rate limit. Returns the
+   * message to show when over it, else null. Omitted: no limit (tests).
+   */
+  limitProposals?: () => Promise<string | null>;
 };
 
 export type SaveDraftInput = {
@@ -122,14 +127,12 @@ export async function saveDraft(
   const { db } = deps;
   const now = deps.now?.() ?? new Date();
 
-  // Tags in the input that exist. One query covers both "exists" and the ids we need.
-  const rawTags = (input.fields as { tags?: unknown } | null)?.tags;
-  const wanted = Array.isArray(rawTags)
-    ? rawTags
-        .filter((tag): tag is string => typeof tag === "string")
-        .map(normalizeTag)
-        .slice(0, MAX_TAGS + 1)
-    : [];
+  // Tags and proposals in the input that exist. One query covers "exists" and the ids we need.
+  const fieldsIn = input.fields as { tags?: unknown; proposedTags?: unknown } | null;
+  const wanted = [fieldsIn?.tags, fieldsIn?.proposedTags]
+    .flatMap((list) => (Array.isArray(list) ? list.slice(0, MAX_TAGS + 1) : []))
+    .filter((tag): tag is string => typeof tag === "string")
+    .map(normalizeTag);
   const tagRows =
     wanted.length > 0
       ? await db.tag.findMany({ where: { slug: { in: wanted } }, select: { id: true, slug: true } })
@@ -151,6 +154,7 @@ export async function saveDraft(
           coverUrl: true,
           title: true,
           slug: true,
+          proposedTags: true,
         },
       })
     : null;
@@ -158,6 +162,12 @@ export async function saveDraft(
   if (existing && !isEditableStatus(existing.status)) return failure("not_editable");
   if (existing && existing.updatedAt.toISOString() !== input.expectedUpdatedAt) {
     return failure("conflict");
+  }
+
+  // Only new proposals count, so autosaving a draft that already has some is free.
+  if (deps.limitProposals && fields.proposedTags.some((t) => !existing?.proposedTags.includes(t))) {
+    const limited = await deps.limitProposals();
+    if (limited) return invalid({ field: "tags", message: limited });
   }
 
   if (fields.topicId) {
@@ -186,6 +196,7 @@ export async function saveDraft(
     bodyMarkdown: fields.bodyMarkdown,
     coverUrl: fields.coverUrl,
     topicId: fields.topicId,
+    proposedTags: fields.proposedTags,
     updatedAt: now,
   };
 
@@ -282,6 +293,7 @@ export async function loadArticleForEditor(
       bodyMarkdown: true,
       coverUrl: true,
       topicId: true,
+      proposedTags: true,
       tags: { select: { tag: { select: { slug: true } } } },
       revisions: {
         where: { status: { in: [...OPEN_REVISION_STATUSES] } },
@@ -311,6 +323,7 @@ export async function loadArticleForEditor(
     coverUrl: article.coverUrl,
     topicId: article.topicId,
     tags: article.tags.map((t) => t.tag.slug).sort(),
+    proposedTags: article.proposedTags,
     revision: revision ? { id: revision.id, status: revision.status } : null,
     latestNote: latestNote ? noteView(latestNote) : null,
   };

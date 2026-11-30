@@ -25,7 +25,7 @@ type → 1.5 s quiet → saveDraftAction({ id, expectedUpdatedAt, fields })
 - **No silent overwrites.** Each save sends the `updatedAt` it last saw, and the update only applies if it still matches (compare-and-set in one `updateMany`). If another tab or device saved in between, the editor stops autosaving and asks the writer to reload, rather than overwriting either version.
 - **Leaving the page:** the draft is saved as soon as the tab is hidden, and the browser warns before closing with unsaved changes.
 - **Network errors** are retried after 2, 5, 10, then every 30 seconds. The text stays in the editor meanwhile.
-- **Tags that don't exist** (or a fifth tag) are pointed out and left out of the save, so a typo never blocks saving the body.
+- **New tags are proposed.** A tag that doesn't exist yet, once followed by a comma, is saved as a proposal (`Article.proposedTags`) and shown as a "New, needs approval" chip with a remove button. Up to 2 proposals, and 4 tags in all. Anything past that, or an invalid tag, is pointed out and left out of the save, so a typo never blocks saving the body. See [`articles.md`](articles.md#proposed-tags).
 
 `saveDraft()` (`lib/articles/drafts.ts`) checks everything again on the server:
 
@@ -36,7 +36,8 @@ type → 1.5 s quiet → saveDraftAction({ id, expectedUpdatedAt, fields })
 | The article is the writer's own | Someone else's id gives the same answer as a missing one, so ids can't be probed |
 | Status is `DRAFT` or `CHANGES_REQUESTED` | Submitted and published articles change through review |
 | Title, body and tag lengths and formats (`validateDraft`) | |
-| Tags and topic exist | Only existing tags can be used (see below) |
+| Tags and topic exist; at most 2 proposed tags and 4 in all | A proposal that already exists is saved as a normal tag |
+| Rate limit `tagProposal`, 10 a day per user, only for saves that add a proposal | Each proposal lands in the admins' review queue |
 | A cover is the writer's own **confirmed** upload (`findUsableMedia`) | [`media.md`](media.md#using-uploads) |
 
 Saving writes the article and its tags in one transaction.
@@ -68,7 +69,8 @@ Tab in the body moves focus on as usual, so keyboard users are never trapped in 
 
 ## Decisions and alternatives
 
-- **Existing tags only.** Writers can't create tags yet, so drafts can't fill the tag list with typos or spam. Alternatives: let anyone create a tag on save (simplest, but needs moderation), or let writers propose tags that admins approve in the admin app.
+- **Proposed tags, approved in review.** Writers can't create tags directly, so the tag list can't fill with typos or spam; they propose up to 2 and an admin approves them. Alternative: let anyone create a tag on save (simplest, but needs moderation).
+- **A new tag needs its comma.** Autosave would otherwise propose every half-typed word ("r", "re", "red") and use up the rate limit. Alternative: commit the tag on blur, but focus moving to a suggestion button would commit it too early.
 - **Server autosave only, no copy in the browser.** A save every 1.5 s, saving when the tab is hidden and a warning before closing cover most cases. A copy in `localStorage` would also survive a crash while offline; it could be added later with a "restore unsaved changes?" prompt.
 - **Conflicts stop autosave** rather than merging. A merge (or showing both versions) would be friendlier, but two tabs on one draft is rare.
 - **Server actions** for save and preview. Next.js runs a page's server actions one at a time, so a slow save can briefly delay a preview. If that becomes noticeable, preview can move to a route handler.

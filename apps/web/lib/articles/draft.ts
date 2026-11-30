@@ -1,5 +1,5 @@
 import type { ArticleStatus, ReviewDecision, RevisionStatus } from "@needcode/db/enums";
-import { MAX_ARTICLE_TAGS } from "@needcode/db/rules";
+import { MAX_ARTICLE_TAGS, MAX_PROPOSED_TAGS } from "@needcode/db/rules";
 
 // Rules for article drafts, shared by the editor (instant feedback) and the server (the real
 // check). Plain module: safe in client components. See docs/editor.md.
@@ -8,6 +8,8 @@ export const TITLE_MAX_LENGTH = 150;
 /** About 15,000 words: far more than any article needs, small enough to render quickly. */
 export const BODY_MAX_LENGTH = 100_000;
 export const MAX_TAGS = MAX_ARTICLE_TAGS;
+export { MAX_PROPOSED_TAGS };
+export const TAG_MAX_LENGTH = 30;
 export const SLUG_MAX_LENGTH = 80;
 
 /** Statuses a writer can edit in the editor. Published articles get revisions instead (#17). */
@@ -39,6 +41,8 @@ export type DraftFields = {
   coverUrl: string | null;
   topicId: string | null;
   tags: string[];
+  /** New tag slugs the author asks for; an admin approves them during review. Author-only. */
+  proposedTags: string[];
 };
 
 export type DraftField = keyof DraftFields;
@@ -85,6 +89,11 @@ export function parseTagList(raw: string): string[] {
 
 const TAG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/** Whether a normalized slug can be a tag: lowercase letters, digits, inner hyphens, 30 max. */
+export function isValidTag(tag: string): boolean {
+  return tag.length <= TAG_MAX_LENGTH && TAG_PATTERN.test(tag);
+}
+
 /**
  * Checks and normalizes what the editor sent. Never trust its types: the server action can be
  * called with anything. `knownTags` are the tag slugs that exist; only those can be used.
@@ -130,21 +139,37 @@ export function validateDraft(
     topicId = raw.topicId;
   }
 
-  if (!Array.isArray(raw.tags) || raw.tags.some((tag) => typeof tag !== "string")) {
-    return fail("tags", "Tags must be a list.");
+  const tagList = (value: unknown) =>
+    Array.isArray(value) && value.every((tag) => typeof tag === "string")
+      ? [...new Set((value as string[]).map(normalizeTag).filter(Boolean))]
+      : null;
+  const listed = tagList(raw.tags);
+  // Missing means none: revisions and older clients don't send proposals.
+  const proposedListed = raw.proposedTags === undefined ? [] : tagList(raw.proposedTags);
+  if (!listed || !proposedListed) return fail("tags", "Tags must be a list.");
+  for (const tag of [...listed, ...proposedListed]) {
+    if (!isValidTag(tag))
+      return fail("tags", `“${tag.slice(0, TAG_MAX_LENGTH)}” isn't a valid tag.`);
   }
-  const tags = [...new Set((raw.tags as string[]).map(normalizeTag).filter(Boolean))];
-  if (tags.length > MAX_TAGS) return fail("tags", `Use at most ${MAX_TAGS} tags.`);
-  for (const tag of tags) {
-    if (tag.length > 30 || !TAG_PATTERN.test(tag)) {
-      return fail("tags", `“${tag.slice(0, 30)}” isn't a valid tag.`);
-    }
-    if (knownTags && !knownTags.has(tag)) {
-      return fail("tags", `There's no #${tag} tag yet. Pick one from the suggestions.`);
-    }
+  // A proposal that already exists is just a tag.
+  const tags = [...new Set([...listed, ...proposedListed.filter((tag) => knownTags?.has(tag))])];
+  const proposedTags = proposedListed.filter((tag) => !tags.includes(tag));
+  if (knownTags) {
+    const missing = tags.find((tag) => !knownTags.has(tag));
+    if (missing)
+      return fail("tags", `There's no #${missing} tag yet. Pick one from the suggestions.`);
+  }
+  if (proposedTags.length > MAX_PROPOSED_TAGS) {
+    return fail("tags", `Propose at most ${MAX_PROPOSED_TAGS} new tags.`);
+  }
+  if (tags.length + proposedTags.length > MAX_TAGS) {
+    return fail("tags", `Use at most ${MAX_TAGS} tags, new ones included.`);
   }
 
-  return { ok: true, fields: { title, bodyMarkdown, coverUrl, topicId, tags } };
+  return {
+    ok: true,
+    fields: { title, bodyMarkdown, coverUrl, topicId, tags, proposedTags },
+  };
 }
 
 /** Whether a new, never-saved draft has anything worth saving yet. */
@@ -154,18 +179,34 @@ export function hasContent(fields: DraftFields): boolean {
     fields.bodyMarkdown.trim() !== "" ||
     fields.coverUrl !== null ||
     fields.topicId !== null ||
-    fields.tags.length > 0
+    fields.tags.length > 0 ||
+    fields.proposedTags.length > 0
   );
 }
 
 export type TopicGroup = { id: string; track: string; topics: { id: string; title: string }[] };
 export type TagOption = { slug: string; name: string };
 
-/** The tags typed in the editor that can be saved: existing ones, at most `MAX_TAGS`. */
-export function savableTags(value: string, known: ReadonlySet<string>): string[] {
-  return parseTagList(value)
-    .filter((tag) => known.has(tag))
-    .slice(0, MAX_TAGS);
+/**
+ * The tags typed in the editor that can be saved: existing ones, plus up to `MAX_PROPOSED_TAGS`
+ * new ones, at most `MAX_TAGS` in all. A new tag counts once it is followed by a comma, so
+ * autosave doesn't propose every half-typed word ("r", "re", "red"...).
+ */
+export function savableTags(
+  value: string,
+  known: ReadonlySet<string>,
+): Pick<DraftFields, "tags" | "proposedTags"> {
+  const typing = /,\s*$/.test(value) ? "" : normalizeTag(value.slice(value.lastIndexOf(",") + 1));
+  const tags: string[] = [];
+  const proposedTags: string[] = [];
+  for (const tag of parseTagList(value)) {
+    if (tags.length + proposedTags.length >= MAX_TAGS) break;
+    if (known.has(tag)) tags.push(tag);
+    else if (tag !== typing && isValidTag(tag) && proposedTags.length < MAX_PROPOSED_TAGS) {
+      proposedTags.push(tag);
+    }
+  }
+  return { tags, proposedTags };
 }
 
 /** The shortest title and body that can be sent for review. Drafts can be anything. */

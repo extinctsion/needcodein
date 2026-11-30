@@ -60,6 +60,16 @@ A reviewer can approve an article to go live later instead of now (admin issue #
 
 Submitted and in-review articles can't be edited until a reviewer asks for changes. Rate limit: `submit`, 20 an hour per user.
 
+## Proposed tags
+
+Authors can ask for a tag the site doesn't have yet. New tags are **proposed** while writing and **approved during review**:
+
+- The editor saves them in `Article.proposedTags` (see [`editor.md`](editor.md)). At most 2 per article, and tags plus proposals at most 4 (`MAX_PROPOSED_TAGS`, `MAX_ARTICLE_TAGS` in `@needcode/db/rules`). The same format as tags: lowercase letters, digits and inner hyphens, up to 30 characters. A proposal that already exists as a `Tag` is saved as a normal tag.
+- Only drafts and articles with changes requested can carry new proposals. **Tags are fixed once an article is published:** revisions store no tags, so an edit can't add one.
+- Saves that add a proposal are rate-limited (`tagProposal`, 10 a day per user).
+- Proposals are shown to the author only: in the editor and in Dashboard › My articles. Never on the public article page, the feed or OG images; public queries never select the field.
+- The reviewer approves or drops each proposal in the admin app: approving creates the `Tag` and `ArticleTag` and removes the slug from `proposedTags`.
+
 ## Editing a published article: revisions
 
 A published article is never changed directly by its author. Opening it in the editor edits an **`ArticleRevision`**, and the live article stays up until a reviewer approves the revision.

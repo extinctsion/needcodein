@@ -177,13 +177,14 @@ describe.skipIf(!url)("review flow", () => {
       const second = await saveRevision({ db }, author.id, {
         articleId: article.id,
         expectedUpdatedAt: first.updatedAt,
-        fields: { title: "Newer title", bodyMarkdown: `${BODY} More.` },
+        // Tags are fixed once published: proposals sent with an edit are ignored.
+        fields: { title: "Newer title", bodyMarkdown: `${BODY} More.`, proposedTags: ["redis"] },
       });
       expect(second.ok).toBe(true);
       if (!second.ok) return;
 
       const live = await db.article.findUniqueOrThrow({ where: { id: article.id } });
-      expect(live).toMatchObject({ title: "Live title", status: "PUBLISHED" });
+      expect(live).toMatchObject({ title: "Live title", status: "PUBLISHED", proposedTags: [] });
       const revisions = await db.articleRevision.findMany({ where: { articleId: article.id } });
       expect(revisions).toHaveLength(1);
       expect(revisions[0]).toMatchObject({ title: "Newer title", status: "DRAFT" });

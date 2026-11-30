@@ -196,6 +196,18 @@ function ArticleRow({ article, username }: { article: DashboardArticle; username
         ))}
       </p>
 
+      {article.proposedTags.length > 0 ? (
+        <p className="m-0 text-sm text-muted">
+          New tags waiting for approval:{" "}
+          {article.proposedTags.map((tag, index) => (
+            <span key={tag}>
+              {index > 0 ? ", " : null}
+              <span className="text-text">#{tag}</span>
+            </span>
+          ))}
+        </p>
+      ) : null}
+
       {article.revision ? (
         <p className="m-0 text-sm">
           <strong>{REVISION_STATUS_LABELS[article.revision.status]}</strong>

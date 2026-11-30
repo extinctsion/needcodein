@@ -21,6 +21,7 @@ const valid = {
   coverUrl: null,
   topicId: null,
   tags: ["systemdesign"],
+  proposedTags: [],
 };
 
 describe("slugify", () => {
@@ -59,9 +60,22 @@ describe("tags", () => {
     ]);
   });
 
-  it("keeps only known tags, at most four", () => {
+  it("keeps known tags and finished new ones, within the limits", () => {
     const known = new Set(["a", "b", "c", "d", "e"]);
-    expect(savableTags("a, zzz, b, c, d, e", known)).toEqual(["a", "b", "c", "d"]);
+    expect(savableTags("a, zzz, b, c, d, e", known)).toEqual({
+      tags: ["a", "b", "c"],
+      proposedTags: ["zzz"],
+    });
+    // At most two new tags; invalid ones are skipped.
+    expect(savableTags("x, no_way, y, z, a", known)).toEqual({
+      tags: ["a"],
+      proposedTags: ["x", "y"],
+    });
+    // A new tag still being typed isn't proposed until its comma.
+    expect(savableTags("a, redi", known)).toEqual({ tags: ["a"], proposedTags: [] });
+    expect(savableTags("a, redis, ", known)).toEqual({ tags: ["a"], proposedTags: ["redis"] });
+    // A known tag counts while typed, as before.
+    expect(savableTags("b", known)).toEqual({ tags: ["b"], proposedTags: [] });
   });
 });
 
@@ -83,6 +97,7 @@ describe("validateDraft", () => {
         coverUrl: null,
         topicId: null,
         tags: ["systemdesign"],
+        proposedTags: [],
       },
     });
   });
@@ -102,6 +117,9 @@ describe("validateDraft", () => {
     [{ tags: ["a", "b", "c", "d", "e"] }, "tags"],
     [{ tags: ["no_underscores"] }, "tags"],
     [{ tags: [1] }, "tags"],
+    [{ proposedTags: "redis" }, "tags"],
+    [{ proposedTags: ["x".repeat(31)] }, "tags"],
+    [{ proposedTags: ["Not valid!"] }, "tags"],
   ])("rejects %j", (change, field) => {
     const result = validateDraft({ ...valid, ...change });
     expect(result.ok).toBe(false);
@@ -119,6 +137,50 @@ describe("validateDraft", () => {
     const result = validateDraft({ ...valid, tags: ["redis"] }, { knownTags: known });
     expect(result).toMatchObject({ ok: false, problem: { field: "tags" } });
   });
+
+  it("accepts new tags as proposals", () => {
+    const known = new Set(["systemdesign"]);
+    const result = validateDraft({ ...valid, proposedTags: ["#Redis"] }, { knownTags: known });
+    expect(result).toMatchObject({
+      ok: true,
+      fields: { tags: ["systemdesign"], proposedTags: ["redis"] },
+    });
+  });
+
+  it("allows at most two proposals", () => {
+    const result = validateDraft({ ...valid, proposedTags: ["x", "y", "z"] });
+    expect(result).toMatchObject({ ok: false, problem: { field: "tags" } });
+  });
+
+  it("allows at most four tags and proposals together", () => {
+    const known = new Set(["a", "b", "c"]);
+    const ok = validateDraft({ ...valid, tags: ["a", "b"], proposedTags: ["x", "y"] });
+    expect(ok.ok).toBe(true);
+    const result = validateDraft(
+      { ...valid, tags: ["a", "b", "c"], proposedTags: ["x", "y"] },
+      { knownTags: known },
+    );
+    expect(result).toMatchObject({ ok: false, problem: { message: /at most 4/ } });
+  });
+
+  it("saves a proposal that already exists as a normal tag", () => {
+    const known = new Set(["systemdesign", "caching"]);
+    const result = validateDraft(
+      { ...valid, proposedTags: ["caching", "redis"] },
+      { knownTags: known },
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      fields: { tags: ["systemdesign", "caching"], proposedTags: ["redis"] },
+    });
+  });
+
+  it("treats missing proposals as none", () => {
+    expect(validateDraft({ ...valid, proposedTags: undefined })).toMatchObject({
+      ok: true,
+      fields: { proposedTags: [] },
+    });
+  });
 });
 
 describe("statuses", () => {
@@ -132,7 +194,14 @@ describe("statuses", () => {
 });
 
 describe("hasContent", () => {
-  const empty = { title: "", bodyMarkdown: "", coverUrl: null, topicId: null, tags: [] };
+  const empty = {
+    title: "",
+    bodyMarkdown: "",
+    coverUrl: null,
+    topicId: null,
+    tags: [],
+    proposedTags: [],
+  };
   it("is false for an untouched editor", () => {
     expect(hasContent(empty)).toBe(false);
     expect(hasContent({ ...empty, title: "   " })).toBe(false);
@@ -140,6 +209,7 @@ describe("hasContent", () => {
   it("is true once anything is set", () => {
     expect(hasContent({ ...empty, bodyMarkdown: "x" })).toBe(true);
     expect(hasContent({ ...empty, topicId: "t1" })).toBe(true);
+    expect(hasContent({ ...empty, proposedTags: ["redis"] })).toBe(true);
   });
 });
 
