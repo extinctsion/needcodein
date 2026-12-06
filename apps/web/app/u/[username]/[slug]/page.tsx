@@ -14,6 +14,10 @@ type Params = PageProps<"/u/[username]/[slug]">["params"];
  */
 const PLACEHOLDER = "__none__";
 
+// Addresses not built at deploy render on first visit, awaiting params outside <Suspense> so a
+// missing page is a real 404. Netlify renders that visit as a prerender, which fails without this.
+export const instant = false;
+
 export async function generateStaticParams() {
   const recent = await recentArticleParams();
   return recent.length > 0 ? recent : [{ username: PLACEHOLDER, slug: PLACEHOLDER }];

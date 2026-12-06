@@ -15,6 +15,10 @@ type Params = PageProps<"/[track]/[topic]">["params"];
 /** Cache Components needs at least one entry; prerendered as a 404 when the build has no database. */
 const PLACEHOLDER = "__none__";
 
+// Addresses not built at deploy render on first visit, awaiting params outside <Suspense> so a
+// missing page is a real 404. Netlify renders that visit as a prerender, which fails without this.
+export const instant = false;
+
 export async function generateStaticParams() {
   const params = (await trackParams()).flatMap((t) =>
     t.topics.map((topic) => ({ track: t.track, topic })),
