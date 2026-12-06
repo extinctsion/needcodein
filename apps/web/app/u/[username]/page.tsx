@@ -30,6 +30,10 @@ type SearchParams = PageProps<"/u/[username]">["searchParams"];
 /** Cache Components needs at least one entry; other usernames render on their first visit. */
 const PLACEHOLDER = "__none__";
 
+// Addresses not built at deploy render on first visit, awaiting params outside <Suspense> so a
+// missing page is a real 404. Netlify renders that visit as a prerender, which fails without this.
+export const instant = false;
+
 export async function generateStaticParams() {
   return [{ username: PLACEHOLDER }];
 }
