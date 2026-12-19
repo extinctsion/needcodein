@@ -1,6 +1,6 @@
 "use client";
 
-import NextLink from "next/link";
+import NextLink from "@/components/ui/next-link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { BookmarkIcon, BulbIcon, HeartIcon, ShareIcon } from "@/components/icons";
 import { ReportButton } from "@/components/report-button";

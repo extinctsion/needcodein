@@ -12,7 +12,7 @@ import {
   type DragEvent,
   type KeyboardEvent,
 } from "react";
-import NextLink from "next/link";
+import NextLink from "@/components/ui/next-link";
 import { ArticleHeader } from "@/components/article/article-header";
 import { MarkdownBody } from "@/components/markdown";
 import { Button, Loading, SkeletonText, controlClasses } from "@/components/ui";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import NextLink from "next/link";
+import NextLink from "@/components/ui/next-link";
 import { Suspense } from "react";
 import { getDb } from "@needcode/db";
 import { Card, Loading, Skeleton } from "@/components/ui";

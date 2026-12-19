@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import NextLink from "next/link";
+import NextLink from "@/components/ui/next-link";
 import { notFound } from "next/navigation";
 import { ArticleCardList, ArticleView, articleMetadata } from "@/components/article/article-view";
 import { ButtonLink, Card } from "@/components/ui";

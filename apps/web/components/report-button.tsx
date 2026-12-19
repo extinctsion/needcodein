@@ -1,6 +1,6 @@
 "use client";
 
-import NextLink from "next/link";
+import NextLink from "@/components/ui/next-link";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { Button, Textarea } from "@/components/ui";
 import { REPORT_NOTE_MAX_LENGTH } from "@/lib/moderation/report-limits";

@@ -1,4 +1,4 @@
-import NextLink from "next/link";
+import NextLink from "./next-link";
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 import { routes } from "@/lib/routes";
