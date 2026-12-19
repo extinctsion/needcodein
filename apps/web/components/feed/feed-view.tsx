@@ -1,5 +1,5 @@
 import Image from "next/image";
-import NextLink from "next/link";
+import NextLink from "@/components/ui/next-link";
 import type { ReactNode } from "react";
 import { AwardIcon, CommentIcon, HeartIcon } from "@/components/icons";
 import { Avatar, BadgePill, ButtonLink, Card, Tag, TagChip } from "@/components/ui";

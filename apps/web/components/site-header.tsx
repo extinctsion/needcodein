@@ -1,4 +1,4 @@
-import NextLink from "next/link";
+import NextLink from "@/components/ui/next-link";
 import { BellIcon, SearchIcon } from "@/components/icons";
 import { LogoMark, Wordmark } from "@/components/logo";
 import { SearchInput } from "@/components/search-input";

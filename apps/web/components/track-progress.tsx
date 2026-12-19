@@ -1,4 +1,4 @@
-import NextLink from "next/link";
+import NextLink from "@/components/ui/next-link";
 import { getDb } from "@needcode/db";
 import { CompleteButton } from "@/components/complete-button";
 import { ButtonLink } from "@/components/ui";

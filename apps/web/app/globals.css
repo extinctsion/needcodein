@@ -152,3 +152,31 @@
     }
   }
 }
+
+/* The bar components/ui/next-link shows while a click waits on the server. The 150ms delay keeps
+   fast navigations from flashing it; it creeps towards the end and never claims to be done. */
+.nav-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 3px;
+  background: var(--nc-accent);
+  transform-origin: left;
+  pointer-events: none;
+  animation: nav-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1) 150ms both;
+}
+
+@keyframes nav-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress {
+    animation: none;
+  }
+}

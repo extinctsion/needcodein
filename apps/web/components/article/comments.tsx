@@ -1,6 +1,6 @@
 "use client";
 
-import NextLink from "next/link";
+import NextLink from "@/components/ui/next-link";
 import { useEffect, useState, type FormEvent } from "react";
 import { MarkdownBody } from "@/components/markdown";
 import { ReportButton } from "@/components/report-button";
